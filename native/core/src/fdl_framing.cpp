@@ -5,9 +5,12 @@
  * @brief Framing-from-intent computation — aspect ratio fitting with protection.
  *
  * Algorithm:
- * 1. Compare intent aspect ratio with working (effective or canvas) aspect ratio.
+ * 1. Compare intent aspect ratio with the desqueezed working (effective or canvas) aspect ratio
+ *    (working width * squeeze / working height); the intent describes the image as it is displayed.
  * 2. If intent is wider: letterbox (fit to width, shrink height).
  *    If intent is narrower: pillarbox (fit to height, shrink width).
+ *    Dimensions are in stored pixels, so the squeeze is divided back out of widths and multiplied
+ *    into heights.
  * 3. If protection > 0, round to get protection dimensions, then shrink by
  *    the protection factor to get final framing dimensions.
  * 4. Center both framing and protection anchors within the full canvas.
@@ -28,25 +31,26 @@ fdl_from_intent_result_t compute_framing_from_intent(
     fdl_from_intent_result_t result = {};
     result.has_protection = FDL_FALSE;
 
-    // Guard against division by zero in aspect ratio or working dimensions.
-    if (aspect_ratio.height == 0 || working_dims.height == 0.0) {
+    // Guard against division by zero in aspect ratio, working dimensions or squeeze.
+    if (aspect_ratio.height == 0 || working_dims.height == 0.0 || !(squeeze > 0.0)) {
         return result;
     }
 
-    // Compare aspect ratios
-    double const intent_aspect = static_cast<double>(aspect_ratio.width) / static_cast<double>(aspect_ratio.height);
-    double const canvas_aspect = working_dims.width / working_dims.height;
+    // Compare aspect ratios on the desqueezed image: intent_w / intent_h >= (working_w * squeeze) / working_h,
+    // cross-multiplied so no division enters the comparison.
+    double const intent_w = static_cast<double>(aspect_ratio.width);
+    double const intent_h = static_cast<double>(aspect_ratio.height);
 
     double width;
     double height;
-    if (intent_aspect >= canvas_aspect) {
+    if (intent_w * working_dims.height >= working_dims.width * squeeze * intent_h) {
         // Letterbox: wider intent, height shrinks
         width = working_dims.width;
-        height = (width * squeeze) / intent_aspect;
+        height = (width * squeeze * intent_h) / intent_w;
     } else {
         // Pillarbox: narrower intent, width shrinks
-        width = working_dims.height * intent_aspect;
         height = working_dims.height;
+        width = (height * intent_w) / (squeeze * intent_h);
     }
 
     // If protection > 0, round to get protection dimensions
