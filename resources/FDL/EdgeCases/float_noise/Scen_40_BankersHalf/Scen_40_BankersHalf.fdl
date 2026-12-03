@@ -1,0 +1,27 @@
+{
+  "uuid": "7B1D0042-5C0E-4E55-9A6F-0D2A8C3E0042",
+  "version": {
+    "major": 2,
+    "minor": 0
+  },
+  "fdl_creator": "ASC FDL Tools",
+  "canvas_templates": [
+    {
+      "label": "Bankers Half - URSA 12K 0.75x",
+      "id": "RD004662",
+      "target_dimensions": {
+        "width": 2200,
+        "height": 2160
+      },
+      "target_anamorphic_squeeze": 0.75,
+      "fit_source": "canvas.dimensions",
+      "fit_method": "fit_all",
+      "alignment_method_vertical": "center",
+      "alignment_method_horizontal": "center",
+      "round": {
+        "even": "whole",
+        "mode": "round"
+      }
+    }
+  ]
+}

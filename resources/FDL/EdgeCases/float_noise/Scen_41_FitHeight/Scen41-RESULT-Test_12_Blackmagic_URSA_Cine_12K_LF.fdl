@@ -1,0 +1,130 @@
+{
+  "uuid": "00000000-0000-0000-0000-000000000000", 
+  "version": {
+    "major": 2, 
+    "minor": 0
+  }, 
+  "fdl_creator": "ASC FDL Tools", 
+  "default_framing_intent": "1", 
+  "framing_intents": [
+    {
+      "label": "", 
+      "id": "1", 
+      "aspect_ratio": {
+        "width": 3072, 
+        "height": 1307
+      }, 
+      "protection": 0.09975619666800001
+    }
+  ], 
+  "contexts": [
+    {
+      "label": "Template: fit height, round down", 
+      "context_creator": "ASC FDL Tools", 
+      "canvases": [
+        {
+          "label": "12K 16:9", 
+          "id": "1", 
+          "source_canvas_id": "1", 
+          "dimensions": {
+            "width": 12288, 
+            "height": 6912
+          }, 
+          "anamorphic_squeeze": 1.65, 
+          "framing_decisions": [
+            {
+              "label": "", 
+              "id": "1-1", 
+              "framing_intent_id": "1", 
+              "dimensions": {
+                "width": 8862.0, 
+                "height": 6222.0
+              }, 
+              "anchor_point": {
+                "x": 1713.0, 
+                "y": 345.0
+              }, 
+              "protection_dimensions": {
+                "width": 9844.0, 
+                "height": 6912.0
+              }, 
+              "protection_anchor_point": {
+                "x": 1222.0, 
+                "y": 0.0
+              }
+            }
+          ]
+        }, 
+        {
+          "label": "Template: fit height, round down: Blackmagic Design URSA Cine 12K LF 12K 16:9", 
+          "id": "123456781234567812345678123456", 
+          "source_canvas_id": "1", 
+          "dimensions": {
+            "width": 6336, 
+            "height": 2160
+          }, 
+          "effective_dimensions": {
+            "width": 6336, 
+            "height": 2160
+          }, 
+          "effective_anchor_point": {
+            "x": 0.0, 
+            "y": 0.0
+          }, 
+          "anamorphic_squeeze": 1.0, 
+          "framing_decisions": [
+            {
+              "label": "", 
+              "id": "123456781234567812345678123456-1", 
+              "framing_intent_id": "1", 
+              "dimensions": {
+                "width": 4569.46875, 
+                "height": 1944.375
+              }, 
+              "anchor_point": {
+                "x": 883.265625, 
+                "y": 107.8125
+              }, 
+              "protection_dimensions": {
+                "width": 5075.8125, 
+                "height": 2160.0
+              }, 
+              "protection_anchor_point": {
+                "x": 630.09375, 
+                "y": 0.0
+              }
+            }
+          ], 
+          "_scale_factor": 0.3125, 
+          "_content_translation": {
+            "x": 0.0, 
+            "y": 0.0
+          }, 
+          "_scaled_bounding_box": {
+            "width": 6336.0, 
+            "height": 2160.0
+          }
+        }
+      ]
+    }
+  ], 
+  "canvas_templates": [
+    {
+      "label": "Template: fit height, round down", 
+      "id": "fit_height_round_down", 
+      "target_dimensions": {
+        "width": 4096, 
+        "height": 2160
+      }, 
+      "target_anamorphic_squeeze": 1.0, 
+      "fit_source": "canvas.dimensions", 
+      "fit_method": "height", 
+      "alignment_method_vertical": "center", 
+      "alignment_method_horizontal": "center", 
+      "round": {
+        "even": "whole", 
+        "mode": "down"
+      }
+    }
+  ]
+}

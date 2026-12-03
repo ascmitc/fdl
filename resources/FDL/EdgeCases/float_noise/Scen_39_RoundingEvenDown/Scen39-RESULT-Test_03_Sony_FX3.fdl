@@ -1,0 +1,130 @@
+{
+  "uuid": "00000000-0000-0000-0000-000000000000", 
+  "version": {
+    "major": 2, 
+    "minor": 0
+  }, 
+  "fdl_creator": "ASC FDL Tools", 
+  "default_framing_intent": "1", 
+  "framing_intents": [
+    {
+      "label": "", 
+      "id": "1", 
+      "aspect_ratio": {
+        "width": 1920, 
+        "height": 817
+      }, 
+      "protection": 0.15
+    }
+  ], 
+  "contexts": [
+    {
+      "label": "Rounding Even Down - FX3 1.1x", 
+      "context_creator": "ASC FDL Tools", 
+      "canvases": [
+        {
+          "label": "4K", 
+          "id": "1", 
+          "source_canvas_id": "1", 
+          "dimensions": {
+            "width": 3840, 
+            "height": 2160
+          }, 
+          "anamorphic_squeeze": 1.5, 
+          "framing_decisions": [
+            {
+              "label": "", 
+              "id": "1-1", 
+              "framing_intent_id": "1", 
+              "dimensions": {
+                "width": 2876.0, 
+                "height": 1836.0
+              }, 
+              "anchor_point": {
+                "x": 482.0, 
+                "y": 162.0
+              }, 
+              "protection_dimensions": {
+                "width": 3384.0, 
+                "height": 2160.0
+              }, 
+              "protection_anchor_point": {
+                "x": 228.0, 
+                "y": 0.0
+              }
+            }
+          ]
+        }, 
+        {
+          "label": "Rounding Even Down - FX3 1.1x: Sony FX3 4K", 
+          "id": "123456781234567812345678123456", 
+          "source_canvas_id": "1", 
+          "dimensions": {
+            "width": 1920, 
+            "height": 792
+          }, 
+          "effective_dimensions": {
+            "width": 1920, 
+            "height": 792
+          }, 
+          "effective_anchor_point": {
+            "x": 0.0, 
+            "y": 0.0
+          }, 
+          "anamorphic_squeeze": 1.1, 
+          "framing_decisions": [
+            {
+              "label": "", 
+              "id": "123456781234567812345678123456-1", 
+              "framing_intent_id": "1", 
+              "dimensions": {
+                "width": 1438.0, 
+                "height": 673.2
+              }, 
+              "anchor_point": {
+                "x": 241.0, 
+                "y": 59.4
+              }, 
+              "protection_dimensions": {
+                "width": 1692.0, 
+                "height": 792.0
+              }, 
+              "protection_anchor_point": {
+                "x": 114.0, 
+                "y": 0.0
+              }
+            }
+          ], 
+          "_scale_factor": 0.36666666666666664, 
+          "_content_translation": {
+            "x": 0.0, 
+            "y": 0.0
+          }, 
+          "_scaled_bounding_box": {
+            "width": 1920.0, 
+            "height": 792.0
+          }
+        }
+      ]
+    }
+  ], 
+  "canvas_templates": [
+    {
+      "label": "Rounding Even Down - FX3 1.1x", 
+      "id": "RD004329", 
+      "target_dimensions": {
+        "width": 1920, 
+        "height": 1080
+      }, 
+      "target_anamorphic_squeeze": 1.1, 
+      "fit_source": "canvas.dimensions", 
+      "fit_method": "fit_all", 
+      "alignment_method_vertical": "center", 
+      "alignment_method_horizontal": "center", 
+      "round": {
+        "even": "even", 
+        "mode": "down"
+      }
+    }
+  ]
+}

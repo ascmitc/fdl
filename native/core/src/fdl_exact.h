@@ -24,6 +24,19 @@ namespace fdl::detail {
 
 using i128 = __int128;
 
+namespace exact_constants {
+inline constexpr int kDecimalBase = 10;
+inline constexpr int kBufferSize = 64;    ///< Enough for "-d.ddddddddddddddddde+XXX".
+inline constexpr int kMaxPrecision = 17;  ///< Digits after the point that always round-trip a double.
+inline constexpr int kMaxShiftUp = 20;    ///< Largest power of ten multiplied into the numerator.
+inline constexpr int kMaxShiftDown = -30; ///< Smallest power of ten (denominator 10^30 fits in 128 bits).
+inline constexpr int kLess = -1;
+inline constexpr int kEqual = 0;
+inline constexpr int kGreater = 1;
+inline constexpr i128 kUnit = 1;
+inline constexpr i128 kZero = 0;
+} // namespace exact_constants
+
 inline i128 gcd128(i128 a, i128 b) {
     if (a < 0) {
         a = -a;
@@ -64,8 +77,8 @@ struct Q {
         if (x == 0.0) {
             return from_int(0);
         }
-        char buf[64];
-        for (int prec = 0; prec < 17; ++prec) { // prec = digits after the point in %e
+        char buf[exact_constants::kBufferSize];
+        for (int prec = 0; prec < exact_constants::kMaxPrecision; ++prec) { // prec = digits after the point in %e
             std::snprintf(buf, sizeof buf, "%.*e", prec, x);
             if (std::strtod(buf, nullptr) == x) {
                 break;
@@ -82,21 +95,21 @@ struct Q {
         int ndig = 0;
         while (*p != 'e' && *p != '\0') {
             if (*p >= '0' && *p <= '9') {
-                digits = digits * 10 + (*p - '0');
+                digits = digits * exact_constants::kDecimalBase + (*p - '0');
                 ++ndig;
             }
             ++p;
         }
         int const exp10 = (*p == 'e') ? std::atoi(p + 1) : 0;
         int const shift = exp10 - (ndig - 1); // value = digits * 10^shift
-        if (shift > 20 || shift < -30) {
+        if (shift > exact_constants::kMaxShiftUp || shift < exact_constants::kMaxShiftDown) {
             return invalid();
         }
         Q q;
         q.n = neg ? -digits : digits;
-        i128 pow10 = 1;
+        i128 pow10 = exact_constants::kUnit;
         for (int i = 0; i < (shift < 0 ? -shift : shift); ++i) {
-            pow10 *= 10;
+            pow10 *= exact_constants::kDecimalBase;
         }
         if (shift >= 0) {
             q.n *= pow10;
@@ -112,7 +125,7 @@ struct Q {
         }
         Q q = *this;
         i128 const g = gcd128(q.n, q.d);
-        if (g > 1) {
+        if (g > exact_constants::kUnit) {
             q.n /= g;
             q.d /= g;
         }
@@ -123,9 +136,7 @@ struct Q {
         return q;
     }
 
-    double to_double() const {
-        return static_cast<double>(static_cast<long double>(n) / static_cast<long double>(d));
-    }
+    double to_double() const { return static_cast<double>(static_cast<long double>(n) / static_cast<long double>(d)); }
 };
 
 inline Q operator*(Q const& a, Q const& b) {
@@ -135,10 +146,10 @@ inline Q operator*(Q const& a, Q const& b) {
     // cross-reduce first to keep numbers small
     i128 const g1 = gcd128(a.n, b.d);
     i128 const g2 = gcd128(b.n, a.d);
-    i128 const an = g1 > 1 ? a.n / g1 : a.n;
-    i128 const bd = g1 > 1 ? b.d / g1 : b.d;
-    i128 const bn = g2 > 1 ? b.n / g2 : b.n;
-    i128 const ad = g2 > 1 ? a.d / g2 : a.d;
+    i128 const an = g1 > exact_constants::kUnit ? a.n / g1 : a.n;
+    i128 const bd = g1 > exact_constants::kUnit ? b.d / g1 : b.d;
+    i128 const bn = g2 > exact_constants::kUnit ? b.n / g2 : b.n;
+    i128 const ad = g2 > exact_constants::kUnit ? a.d / g2 : a.d;
     Q q;
     if (__builtin_mul_overflow(an, bn, &q.n) || __builtin_mul_overflow(ad, bd, &q.d)) {
         return Q::invalid();
@@ -158,12 +169,12 @@ inline Q operator/(Q const& a, Q const& b) {
 
 /** Exact comparison: <0, 0, >0 (undefined if either is invalid). */
 inline int compare(Q const& a, Q const& b) {
-    i128 l = 0;
-    i128 r = 0;
+    i128 l = exact_constants::kZero;
+    i128 r = exact_constants::kZero;
     if (__builtin_mul_overflow(a.n, b.d, &l) || __builtin_mul_overflow(b.n, a.d, &r)) {
-        return 0;
+        return exact_constants::kEqual;
     }
-    return (l < r) ? -1 : (l > r ? 1 : 0);
+    return (l < r) ? exact_constants::kLess : (l > r ? exact_constants::kGreater : exact_constants::kEqual);
 }
 
 /// Snap tolerance in pixels.  Float noise in the pipeline is up to about 1e-12; a sweep of 31,863 template outputs gave

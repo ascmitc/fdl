@@ -34,6 +34,7 @@ add_executable(fdl_core_tests
   test_custom_attr.cpp
   test_thread_safety.cpp
   test_resolve_canvas.cpp
+  test_exact.cpp
 )
 
 target_link_libraries(fdl_core_tests PRIVATE
@@ -46,6 +47,7 @@ target_link_libraries(fdl_core_tests PRIVATE
 # Include path for C++ RAII header (fdl.hpp)
 target_include_directories(fdl_core_tests PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../../bindings/cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src
 )
 
 target_compile_definitions(fdl_core_tests PRIVATE
