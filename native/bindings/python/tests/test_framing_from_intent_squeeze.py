@@ -26,6 +26,11 @@ ROUND = RoundStrategy(even="whole", mode="round")
         (4096, 2160, 1.33, 239, 100, 3882, 2160),
         (1920, 1080, 1.5, 16, 9, 1280, 1080),
         (4448, 3096, 1.3, 239, 100, 4448, 2419),
+        # squeeze < 1 (horizontally stretched stored pixels)
+        (1920, 1080, 0.5, 16, 9, 1920, 540),
+        (1920, 1080, 0.5, 1, 1, 1920, 960),
+        (1920, 1080, 0.5, 3, 4, 1620, 1080),
+        (2000, 1000, 0.75, 2, 1, 2000, 750),
     ],
 )
 def test_framing_from_intent_with_squeeze(w, h, squeeze, aw, ah, exp_w, exp_h):
