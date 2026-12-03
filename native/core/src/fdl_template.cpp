@@ -22,12 +22,98 @@
 #include "fdl_doc.h"
 #include "fdl_enum_map.h"
 #include "fdl_geometry.h"
+#include "fdl_exact.h"
 #include "fdl_pipeline.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <string>
+
+namespace {
+
+// PROTOTYPE: exact (rational) scale step.  See fdl_exact.h.
+struct exact_scale_t {
+    bool ok = false;
+    bool width_drives = false;
+    double scale_factor = 0.0;
+    fdl::detail::Q num;
+    fdl::detail::Q den;
+    fdl::detail::Q source_squeeze;
+    fdl::detail::Q target_squeeze;
+};
+
+exact_scale_t make_exact_scale(
+    fdl_dimensions_f64_t fit_dims,
+    double input_squeeze,
+    fdl_dimensions_f64_t target_dims,
+    double target_squeeze,
+    fdl_fit_method_t fit_method) {
+    using fdl::detail::Q;
+    exact_scale_t e;
+    Q const ssq = Q::from_double(input_squeeze);
+    Q const tsq = Q::from_double(target_squeeze);
+    Q const fnw = Q::from_double(fit_dims.width) * ssq;
+    Q const fnh = Q::from_double(fit_dims.height);
+    Q const tnw = Q::from_double(target_dims.width) * tsq;
+    Q const tnh = Q::from_double(target_dims.height);
+    if (!fnw.ok || !fnh.ok || !tnw.ok || !tnh.ok || fnw.n == 0 || fnh.n == 0) {
+        return e;
+    }
+    // w_ratio = tnw/fnw, h_ratio = tnh/fnh  ->  compare by cross-multiplication (exact).
+    int const cmp = fdl::detail::compare(tnw * fnh, tnh * fnw);
+    bool width = true;
+    switch (fit_method) {
+    case FDL_FIT_METHOD_FIT_ALL:
+        width = (cmp <= 0);
+        break;
+    case FDL_FIT_METHOD_FILL:
+        width = (cmp >= 0);
+        break;
+    case FDL_FIT_METHOD_WIDTH:
+        width = true;
+        break;
+    case FDL_FIT_METHOD_HEIGHT:
+        width = false;
+        break;
+    default:
+        return e;
+    }
+    e.width_drives = width;
+    e.num = width ? tnw : tnh;
+    e.den = width ? fnw : fnh;
+    e.source_squeeze = ssq;
+    e.target_squeeze = tsq;
+    Q const f = e.num / e.den;
+    e.ok = f.ok && ssq.ok && tsq.ok && e.den.n != 0;
+    e.scale_factor = e.ok ? f.to_double() : 0.0;
+    return e;
+}
+
+// (value * source_squeeze * num) / (den * target_squeeze) for x / widths; (value * num) / den for y / heights.
+double exact_x(double v, exact_scale_t const& e, bool* ok) {
+    using fdl::detail::Q;
+    Q const r = (Q::from_double(v) * e.source_squeeze * e.num) / (e.den * e.target_squeeze);
+    *ok = *ok && r.ok;
+    return r.ok ? r.to_double() : 0.0;
+}
+
+double exact_y(double v, exact_scale_t const& e, bool* ok) {
+    using fdl::detail::Q;
+    Q const r = (Q::from_double(v) * e.num) / e.den;
+    *ok = *ok && r.ok;
+    return r.ok ? r.to_double() : 0.0;
+}
+
+fdl_dimensions_f64_t exact_dims(fdl_dimensions_f64_t d, exact_scale_t const& e, bool* ok) {
+    return {exact_x(d.width, e, ok), exact_y(d.height, e, ok)};
+}
+
+fdl_point_f64_t exact_point(fdl_point_f64_t p, exact_scale_t const& e, bool* ok) {
+    return {exact_x(p.x, e, ok), exact_y(p.y, e, ok)};
+}
+
+} // namespace
 
 /**
  * @name File-scope helpers
@@ -502,7 +588,8 @@ fdl_template_result_t apply_canvas_template(
     fdl_dimensions_f64_t const fit_norm = fdl_dimensions_normalize(fit_dims, input_squeeze);
     fdl_dimensions_f64_t const target_norm = fdl_dimensions_normalize(target_dims, target_squeeze);
     auto const scale_ratio = fdl::detail::calculate_scale_ratio(fit_norm, target_norm, fit_method);
-    double const scale_factor = scale_ratio.numerator / scale_ratio.denominator;
+    exact_scale_t const exact = make_exact_scale(fit_dims, input_squeeze, target_dims, target_squeeze, fit_method);
+    double const scale_factor = exact.ok ? exact.scale_factor : scale_ratio.numerator / scale_ratio.denominator;
 
     // --- Phase 5: Scale (no rounding yet) ---
     // Use ratio-based scaling: (value * numerator) / denominator preserves precision
@@ -512,8 +599,24 @@ fdl_template_result_t apply_canvas_template(
     // (after crop).  Keeping all fields float through alignment/offset/crop
     // avoids intermediate quantization and lets the final round absorb
     // schema-integer deltas symmetrically via anchor shifts.
-    geometry = fdl::detail::geometry_normalize_and_scale_ratio(
-        geometry, input_squeeze, scale_ratio.numerator, scale_ratio.denominator, target_squeeze);
+    bool exact_ok = exact.ok;
+    if (exact_ok) {
+        fdl_geometry_t g = geometry;
+        g.canvas_dims = exact_dims(geometry.canvas_dims, exact, &exact_ok);
+        g.effective_dims = exact_dims(geometry.effective_dims, exact, &exact_ok);
+        g.protection_dims = exact_dims(geometry.protection_dims, exact, &exact_ok);
+        g.framing_dims = exact_dims(geometry.framing_dims, exact, &exact_ok);
+        g.effective_anchor = exact_point(geometry.effective_anchor, exact, &exact_ok);
+        g.protection_anchor = exact_point(geometry.protection_anchor, exact, &exact_ok);
+        g.framing_anchor = exact_point(geometry.framing_anchor, exact, &exact_ok);
+        if (exact_ok) {
+            geometry = g;
+        }
+    }
+    if (!exact_ok) {
+        geometry = fdl::detail::geometry_normalize_and_scale_ratio(
+            geometry, input_squeeze, scale_ratio.numerator, scale_ratio.denominator, target_squeeze);
+    }
 
     // Extract scaled values BEFORE crop
     fdl_dimensions_f64_t scaled_fit;
@@ -558,7 +661,7 @@ fdl_template_result_t apply_canvas_template(
         // fit_all/fill: calculate_scale_ratio() already picked the driving
         // axis above; read it back from its result instead of redoing the
         // w_ratio/h_ratio comparison.
-        width_drives_scale = (scale_ratio.denominator == fit_norm.width);
+        width_drives_scale = exact_ok ? exact.width_drives : (scale_ratio.denominator == fit_norm.width);
         break;
     }
     // The 0-sentinel substitution above is skipped when the axis instead

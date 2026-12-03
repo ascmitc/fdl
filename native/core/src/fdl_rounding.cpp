@@ -4,6 +4,7 @@
  * @file fdl_rounding.cpp
  * @brief FDL rounding functions (round, round_dimensions, round_point) using banker's rounding.
  */
+#include "fdl_exact.h"
 #include "fdl_rounding.h"
 #include "fdl/fdl_core.h"
 
@@ -16,6 +17,7 @@
 // bankers_round() implementation in fdl_rounding.h.
 
 int64_t fdl_round(double value, fdl_rounding_even_t even, fdl_rounding_mode_t mode) {
+    value = fdl::detail::snap_to_int(value); // PROTOTYPE: decide ceil/floor/round on the intended integer, not on noise
     int64_t sign = fdl::constants::kPositiveSign;
     if (value < 0.0) {
         sign = fdl::constants::kNegativeSign;
