@@ -103,6 +103,10 @@ TEST_CASE("compute_framing_from_intent applies the intent to the desqueezed imag
         {1920, 1080, 1.5, 16, 9, 1280, 1080},    // pillarbox
         {4448, 3096, 1.3, 239, 100, 4448, 2419}, // letterbox (unchanged)
         {4096, 2160, 1.0, 239, 100, 4096, 1714}, // squeeze 1 (unchanged)
+        {1920, 1080, 0.5, 16, 9, 1920, 540},     // squeeze < 1, letterbox
+        {1920, 1080, 0.5, 1, 1, 1920, 960},      // squeeze < 1, letterbox (desqueezed canvas is 0.89:1)
+        {1920, 1080, 0.5, 3, 4, 1620, 1080},     // squeeze < 1, pillarbox
+        {2000, 1000, 0.75, 2, 1, 2000, 750},     // squeeze < 1, letterbox
     };
     fdl_round_strategy_t const rounding{FDL_ROUNDING_EVEN_WHOLE, FDL_ROUNDING_MODE_ROUND};
     for (auto const& c : cases) {
