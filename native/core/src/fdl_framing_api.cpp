@@ -158,6 +158,10 @@ void fdl_framing_decision_populate_from_intent(
         fd_n->insert_or_assign(
             "protection_anchor_point",
             fdl::detail::make_point_float(result.protection_anchor_point.x, result.protection_anchor_point.y));
+    } else {
+        // Re-populating with an intent that has no protection must not keep a previous intent's protection.
+        fd_n->erase("protection_dimensions");
+        fd_n->erase("protection_anchor_point");
     }
 }
 
