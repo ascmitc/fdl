@@ -400,6 +400,25 @@ class TestTemplateEditorView:
         assert widget._round_even_combo.itemData(0) == RoundingEven.WHOLE
         assert widget._round_even_combo.itemData(1) == RoundingEven.EVEN
 
+    def test_squeeze_survives_set_template_round_trip(self, qapp, app_state):
+        """A squeeze such as 4/3 must not be rounded to 1.33 by the spinbox."""
+        from fdl import CanvasTemplate, DimensionsInt
+
+        from fdl_viewer.views.sidebar.template_editor_view import TemplateEditorView
+
+        widget = TemplateEditorView()
+        squeeze = 4.0 / 3.0
+        widget.set_template(
+            CanvasTemplate(
+                id="test",
+                label="Test",
+                target_dimensions=DimensionsInt(width=1920, height=1080),
+                target_anamorphic_squeeze=squeeze,
+            )
+        )
+
+        assert abs(widget._build_template().target_anamorphic_squeeze - squeeze) < 1e-5
+
     def test_set_template_rounding_round_trip(self, qapp, app_state):
         """Test that set_template correctly updates rounding combos and _build_template preserves values."""
         from fdl import CanvasTemplate, DimensionsInt, RoundStrategy
