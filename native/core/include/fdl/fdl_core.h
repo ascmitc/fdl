@@ -1826,7 +1826,7 @@ FDL_API void fdl_framing_decision_adjust_anchor(
  * Adjust protection_anchor_point on a framing decision based on alignment within canvas.
  *
  * Reads canvas dimensions and protection_dimensions, then computes the aligned
- * protection anchor position.
+ * protection anchor position.  Does nothing if the framing decision has no protection_dimensions.
  *
  * @param fd       Framing decision to modify.
  * @param canvas   Canvas providing the bounding dimensions.

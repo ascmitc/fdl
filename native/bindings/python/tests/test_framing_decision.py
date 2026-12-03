@@ -149,3 +149,22 @@ def test_adjust_protection_anchor_point(h_method, v_method, expected):
 
     framing_decision.adjust_protection_anchor_point(canvas=canvas, h_method=h_method, v_method=v_method)
     assert framing_decision.protection_anchor_point == PointFloat(**expected)
+
+
+def test_adjust_protection_anchor_point_without_protection_is_a_noop():
+    """A framing decision without protection must not crash the process (uncaught C++ exception)."""
+    import subprocess
+    import sys
+
+    code = (
+        "from fdl.canvas import Canvas\n"
+        "from fdl.fdl_types import DimensionsInt\n"
+        "from fdl.framing_decision import FramingDecision\n"
+        "c = Canvas(id='c', source_canvas_id='c', dimensions=DimensionsInt(width=1000, height=1000))\n"
+        "fd = FramingDecision(id='d', framing_intent_id='i')\n"
+        "fd.adjust_protection_anchor_point(canvas=c, h_method='center', v_method='center')\n"
+        "assert fd.protection_anchor_point is None, fd.protection_anchor_point\n"
+        "assert fd.protection_dimensions is None\n"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
