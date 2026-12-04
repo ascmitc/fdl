@@ -34,6 +34,25 @@ double align_offset(double container, double content, uint32_t align) {
 
 } // namespace
 
+namespace {
+
+/// Smallest shift that moves [pos, pos + dim] inside [lo, lo + extent]; 0 if it already fits or cannot fit.
+double shift_into_range(double pos, double dim, double lo, double extent) {
+    double const hi = lo + extent - dim;
+    if (hi < lo) {
+        return 0.0;
+    }
+    if (pos < lo) {
+        return lo - pos;
+    }
+    if (pos > hi) {
+        return hi - pos;
+    }
+    return 0.0;
+}
+
+} // namespace
+
 extern "C" {
 
 fdl_from_intent_result_t fdl_compute_framing_from_intent(
@@ -136,8 +155,33 @@ void fdl_framing_decision_populate_from_intent(
     double const protection = intent_n->contains("protection") ? (*intent_n)["protection"].as<double>() : 0.0;
 
     // Compute
-    fdl_from_intent_result_t const result = fdl::detail::compute_framing_from_intent(
+    fdl_from_intent_result_t result = fdl::detail::compute_framing_from_intent(
         canvas_dims, working_dims, squeeze, aspect_ratio, protection, rounding);
+
+    // The computed anchors centre the framing in the full canvas.  When the canvas has an effective area that is not
+    // centred, that can place the framing (and protection) partly outside it.  The dimensions already fit inside the
+    // effective dimensions, so only the position is corrected: shift by the smallest amount that brings the outer
+    // rectangle (protection if present, else framing) inside, and move the framing by the same amount so it keeps its
+    // position relative to the protection.  Where the centred position already fits, nothing changes.
+    if (canvas_n->contains("effective_dimensions")) {
+        double const eff_x = canvas_n->contains("effective_anchor_point")
+                                 ? (*canvas_n)["effective_anchor_point"]["x"].as<double>()
+                                 : 0.0;
+        double const eff_y = canvas_n->contains("effective_anchor_point")
+                                 ? (*canvas_n)["effective_anchor_point"]["y"].as<double>()
+                                 : 0.0;
+        bool const has_prot = result.has_protection != 0;
+        fdl_point_f64_t const outer_pos = has_prot ? result.protection_anchor_point : result.anchor_point;
+        fdl_dimensions_f64_t const outer_dims = has_prot ? result.protection_dimensions : result.dimensions;
+        double const shift_x = shift_into_range(outer_pos.x, outer_dims.width, eff_x, working_dims.width);
+        double const shift_y = shift_into_range(outer_pos.y, outer_dims.height, eff_y, working_dims.height);
+        result.anchor_point.x += shift_x;
+        result.anchor_point.y += shift_y;
+        if (has_prot) {
+            result.protection_anchor_point.x += shift_x;
+            result.protection_anchor_point.y += shift_y;
+        }
+    }
 
     // Write to FD
     fd_n->insert_or_assign(
