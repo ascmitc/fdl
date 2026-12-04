@@ -17,7 +17,7 @@
 // bankers_round() implementation in fdl_rounding.h.
 
 int64_t fdl_round(double value, fdl_rounding_even_t even, fdl_rounding_mode_t mode) {
-    value = fdl::detail::snap_to_int(value); // PROTOTYPE: decide ceil/floor/round on the intended integer, not on noise
+    value = fdl::detail::snap_to_int(value); // decide ceil/floor/round on the intended integer, not on noise
     int64_t sign = fdl::constants::kPositiveSign;
     if (value < 0.0) {
         sign = fdl::constants::kNegativeSign;

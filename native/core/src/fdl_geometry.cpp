@@ -185,7 +185,7 @@ fdl_geometry_t geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy)
     //      = min(float_dim, canvas - anchor).  Float, no rounding.
     //   6. Re-establish hierarchy: clamp protection / framing down to
     //      effective only when they exceed it (preserves 0 = "unset").
-    // PROTOTYPE: snap values within noise of an integer so the rounding deltas and the ceil act on the intended value.
+    // Snap values within noise of an integer so the rounding deltas and the ceil act on the intended value.
     fdl_dimensions_f64_t const float_canvas = {
         fdl::detail::snap_to_int(geo.canvas_dims.width), fdl::detail::snap_to_int(geo.canvas_dims.height)};
     fdl_dimensions_f64_t const float_eff = {

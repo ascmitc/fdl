@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * @file fdl_exact.h
- * @brief PROTOTYPE: exact rational arithmetic for the template scale step.
+ * @brief Exact rational arithmetic for the template scale step.
  *
  * Doubles such as 1.65 are not exactly representable, so `w * 1.65 * n / (w * 1.65)` can come back as
  * 3840.0000000000005 and a later ceil() turns it into 3841.  The scale step instead keeps every quantity as
@@ -179,6 +179,11 @@ inline int compare(Q const& a, Q const& b) {
 
 /// Snap tolerance in pixels.  Float noise in the pipeline is up to about 1e-12; a sweep of 31,863 template outputs gave
 /// identical results for any tolerance from 1e-11 to 1e-6, so 1e-7 sits well inside the safe range.
+///
+/// Alternative considered (not used): a tolerance relative to the value, clamped to an absolute range,
+///     tol(v) = min(max(1e-12 * |v|, 1e-12), 1e-6)
+/// i.e. about 1e-12 for small values, growing with |v| (one part in 10^12), never above 1e-6.  It gave the same sweep
+/// results as the fixed value; the fixed 1e-7 was chosen for simplicity and a wider safety margin.
 inline constexpr double kSnapTolerance = 1e-7;
 
 /**

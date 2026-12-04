@@ -32,7 +32,7 @@
 
 namespace {
 
-// PROTOTYPE: exact (rational) scale step.  See fdl_exact.h.
+// Exact (rational) scale step.  See fdl_exact.h.
 struct exact_scale_t {
     bool ok = false;
     bool width_drives = false;
