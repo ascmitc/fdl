@@ -794,6 +794,46 @@ void validate_anchors_within_canvas(const ojson& fdl, std::vector<std::string>& 
 } // namespace
 
 // ---------------------------------------------------------------------------
+// Validator 5: Framing Intent Protection Range
+// ---------------------------------------------------------------------------
+
+/**
+ * @brief Validate that framing intent protection does not exceed 1.0 (spec 7.2.4: a float between 0.00 and 1.00).
+ *
+ * The lower bound (minimum 0) is enforced by the schema; the schema has no maximum.
+ *
+ * NOTE (follow-up for the spec/schema): v2.0.1 states the range in 7.2.4 but the schema does not encode it. This
+ * check covers the gap in the reference implementation only. When the spec or schema is next revised, either add
+ * `"maximum": 1` to `framing_intents.protection` or state in the implementation guide that readers must reject it;
+ * this check can then be kept as a backstop or removed.
+ * @param fdl     Parsed FDL document.
+ * @param errors  Output vector that receives any protection-range error strings.
+ */
+void validate_protection_range(const ojson& fdl, std::vector<std::string>& errors) {
+    try {
+        if (!fdl.contains("framing_intents") || !fdl["framing_intents"].is_array()) {
+            return;
+        }
+        constexpr double kMaxProtection = 1.0;
+        for (const auto& intent : fdl["framing_intents"].array_range()) {
+            if (!intent.contains("protection") || !intent["protection"].is_number()) {
+                continue;
+            }
+            double const protection = intent["protection"].as<double>();
+            if (protection > kMaxProtection) {
+                throw std::runtime_error(std::string("Framing Intent ")
+                                             .append(get_str(intent, "id", "(no id)"))
+                                             .append(": protection (")
+                                             .append(format_json_num(intent["protection"]))
+                                             .append(") exceeds the maximum of 1.0"));
+            }
+        }
+    } catch (const std::exception& e) {
+        errors.push_back(std::string("Protection Range Error: ") + e.what());
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
 
@@ -810,6 +850,7 @@ ValidationResult validate(const ojson& fdl) {
         validate_dimension_hierarchy(fdl, result.errors);
         validate_non_negative_anchors(fdl, result.errors);
         validate_anchors_within_canvas(fdl, result.errors);
+        validate_protection_range(fdl, result.errors);
     }
 
     return result;
