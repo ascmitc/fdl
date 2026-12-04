@@ -491,3 +491,51 @@ class TestIdTree:
         fdl = _parse(data)
         with pytest.raises(FDLValidationError, match=r"(?i)not in framing_intents"):
             fdl.validate()
+
+
+def _fdl_with_protection(protection):
+    import json
+    import uuid
+
+    return json.dumps(
+        {
+            "uuid": str(uuid.uuid4()),
+            "version": {"major": 2, "minor": 0},
+            "fdl_creator": "test",
+            "default_framing_intent": "FI1",
+            "framing_intents": [
+                {"label": "i", "id": "FI1", "aspect_ratio": {"width": 16, "height": 9}, "protection": protection}
+            ],
+            "contexts": [
+                {
+                    "label": "x",
+                    "context_creator": "test",
+                    "canvases": [
+                        {
+                            "label": "c",
+                            "id": "1",
+                            "source_canvas_id": "1",
+                            "dimensions": {"width": 1920, "height": 1080},
+                            "anamorphic_squeeze": 1.0,
+                        }
+                    ],
+                }
+            ],
+        }
+    )
+
+
+@pytest.mark.parametrize("protection", [0.0, 0.05, 1.0])
+def test_protection_within_range_is_valid(protection):
+    from fdl import read_from_string
+
+    read_from_string(_fdl_with_protection(protection)).validate()
+
+
+@pytest.mark.parametrize("protection", [1.0001, 1.5, 10])
+def test_protection_above_one_is_reported(protection):
+    from fdl import read_from_string
+    from fdl.errors import FDLValidationError
+
+    with pytest.raises(FDLValidationError, match="protection .* exceeds the maximum of 1.0"):
+        read_from_string(_fdl_with_protection(protection)).validate()

@@ -149,3 +149,41 @@ def test_adjust_protection_anchor_point(h_method, v_method, expected):
 
     framing_decision.adjust_protection_anchor_point(canvas=canvas, h_method=h_method, v_method=v_method)
     assert framing_decision.protection_anchor_point == PointFloat(**expected)
+
+
+def test_adjust_protection_anchor_point_without_protection_is_a_noop():
+    """A framing decision without protection must not crash the process (uncaught C++ exception)."""
+    import subprocess
+    import sys
+
+    code = (
+        "from fdl.canvas import Canvas\n"
+        "from fdl.fdl_types import DimensionsInt\n"
+        "from fdl.framing_decision import FramingDecision\n"
+        "c = Canvas(id='c', source_canvas_id='c', dimensions=DimensionsInt(width=1000, height=1000))\n"
+        "fd = FramingDecision(id='d', framing_intent_id='i')\n"
+        "fd.adjust_protection_anchor_point(canvas=c, h_method='center', v_method='center')\n"
+        "assert fd.protection_anchor_point is None, fd.protection_anchor_point\n"
+        "assert fd.protection_dimensions is None\n"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
+
+
+def test_populate_from_intent_without_protection_clears_previous_protection():
+    from fdl import RoundStrategy
+    from fdl.framing_intent import FramingIntent
+
+    canvas = Canvas(id="c", source_canvas_id="c", dimensions=DimensionsInt(width=4096, height=2160))
+    rounding = RoundStrategy(even="even", mode="up")
+    aspect = DimensionsInt(width=239, height=100)
+    framing_decision = FramingDecision.from_framing_intent(
+        canvas, FramingIntent(id="i", aspect_ratio=aspect, protection=0.1), rounding
+    )
+    assert framing_decision.protection_dimensions is not None
+    assert framing_decision.protection_anchor_point is not None
+
+    framing_decision.populate_from_intent(canvas, FramingIntent(id="i", aspect_ratio=aspect, protection=0.0), rounding)
+
+    assert framing_decision.protection_dimensions is None
+    assert framing_decision.protection_anchor_point is None

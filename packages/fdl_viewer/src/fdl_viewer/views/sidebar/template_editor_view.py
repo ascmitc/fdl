@@ -93,6 +93,8 @@ class TemplateEditorView(QWidget):
         squeeze_layout.addWidget(QLabel("Anamorphic Squeeze:"))
         self._squeeze_spin = QDoubleSpinBox()
         self._squeeze_spin.setRange(0.1, 4.0)
+        # The spec asks for at least 5 decimal places in pixel-aspect UIs so values such as 4/3 survive a round trip.
+        self._squeeze_spin.setDecimals(5)
         self._squeeze_spin.setValue(1.0)
         self._squeeze_spin.setSingleStep(0.1)
         squeeze_layout.addWidget(self._squeeze_spin)
