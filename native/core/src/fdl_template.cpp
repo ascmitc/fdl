@@ -21,99 +21,14 @@
 #include "fdl_constants.h"
 #include "fdl_doc.h"
 #include "fdl_enum_map.h"
+#include "fdl_exact_geometry.h"
 #include "fdl_geometry.h"
-#include "fdl_exact.h"
 #include "fdl_pipeline.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <string>
-
-namespace {
-
-// Exact (rational) scale step.  See fdl_exact.h.
-struct exact_scale_t {
-    bool ok = false;
-    bool width_drives = false;
-    double scale_factor = 0.0;
-    fdl::detail::Q num;
-    fdl::detail::Q den;
-    fdl::detail::Q source_squeeze;
-    fdl::detail::Q target_squeeze;
-};
-
-exact_scale_t make_exact_scale(
-    fdl_dimensions_f64_t fit_dims,
-    double input_squeeze,
-    fdl_dimensions_f64_t target_dims,
-    double target_squeeze,
-    fdl_fit_method_t fit_method) {
-    using fdl::detail::Q;
-    exact_scale_t e;
-    Q const ssq = Q::from_double(input_squeeze);
-    Q const tsq = Q::from_double(target_squeeze);
-    Q const fnw = Q::from_double(fit_dims.width) * ssq;
-    Q const fnh = Q::from_double(fit_dims.height);
-    Q const tnw = Q::from_double(target_dims.width) * tsq;
-    Q const tnh = Q::from_double(target_dims.height);
-    if (!fnw.ok || !fnh.ok || !tnw.ok || !tnh.ok || fnw.n == 0 || fnh.n == 0) {
-        return e;
-    }
-    // w_ratio = tnw/fnw, h_ratio = tnh/fnh  ->  compare by cross-multiplication (exact).
-    int const cmp = fdl::detail::compare(tnw * fnh, tnh * fnw);
-    bool width = true;
-    switch (fit_method) {
-    case FDL_FIT_METHOD_FIT_ALL:
-        width = (cmp <= 0);
-        break;
-    case FDL_FIT_METHOD_FILL:
-        width = (cmp >= 0);
-        break;
-    case FDL_FIT_METHOD_WIDTH:
-        width = true;
-        break;
-    case FDL_FIT_METHOD_HEIGHT:
-        width = false;
-        break;
-    default:
-        return e;
-    }
-    e.width_drives = width;
-    e.num = width ? tnw : tnh;
-    e.den = width ? fnw : fnh;
-    e.source_squeeze = ssq;
-    e.target_squeeze = tsq;
-    Q const f = e.num / e.den;
-    e.ok = f.ok && ssq.ok && tsq.ok && e.den.n != 0;
-    e.scale_factor = e.ok ? f.to_double() : 0.0;
-    return e;
-}
-
-// (value * source_squeeze * num) / (den * target_squeeze) for x / widths; (value * num) / den for y / heights.
-double exact_x(double v, exact_scale_t const& e, bool* ok) {
-    using fdl::detail::Q;
-    Q const r = (Q::from_double(v) * e.source_squeeze * e.num) / (e.den * e.target_squeeze);
-    *ok = *ok && r.ok;
-    return r.ok ? r.to_double() : 0.0;
-}
-
-double exact_y(double v, exact_scale_t const& e, bool* ok) {
-    using fdl::detail::Q;
-    Q const r = (Q::from_double(v) * e.num) / e.den;
-    *ok = *ok && r.ok;
-    return r.ok ? r.to_double() : 0.0;
-}
-
-fdl_dimensions_f64_t exact_dims(fdl_dimensions_f64_t d, exact_scale_t const& e, bool* ok) {
-    return {exact_x(d.width, e, ok), exact_y(d.height, e, ok)};
-}
-
-fdl_point_f64_t exact_point(fdl_point_f64_t p, exact_scale_t const& e, bool* ok) {
-    return {exact_x(p.x, e, ok), exact_y(p.y, e, ok)};
-}
-
-} // namespace
 
 /**
  * @name File-scope helpers
@@ -470,6 +385,198 @@ fdl_template_result_t build_template_output_document(
 
 /** @} */ // end File-scope helpers
 
+namespace {
+
+struct exact_pipeline_result_t {
+    bool ok = false;
+    fdl_geometry_t geometry = {};
+    double scale_factor = 0.0;
+    fdl_point_f64_t content_translation = {0.0, 0.0};
+    fdl_dimensions_f64_t scaled_bounding_box = {0.0, 0.0};
+};
+
+/// Phases 4-9c of apply_canvas_template in exact arithmetic over integer type I (see fdl_exact_geometry.h).
+template<class I>
+exact_pipeline_result_t run_exact_pipeline(
+    fdl_geometry_t const& raw,
+    fdl_point_f64_t anchor_offset_d,
+    fdl_dimensions_f64_t fit_dims_d,
+    double input_squeeze,
+    double target_squeeze,
+    fdl_geometry_path_t fit_source,
+    fdl_dimensions_f64_t target_dims,
+    bool has_max_dims,
+    double max_w,
+    double max_h,
+    bool pad_to_max,
+    fdl_fit_method_t fit_method,
+    fdl_halign_t h_align,
+    fdl_valign_t v_align,
+    fdl_round_strategy_t rounding) {
+    using namespace fdl::detail::xg;
+    using Q = QT<I>;
+    exact_pipeline_result_t out;
+    Ctx c;
+
+    // Scale factor (exact): width or height ratio, chosen by exact cross-multiplication.
+    Q const ssq = from_double<I>(c, input_squeeze);
+    Q const tsq = from_double<I>(c, target_squeeze);
+    Q const fnw = mul(c, from_double<I>(c, fit_dims_d.width), ssq);
+    Q const fnh = from_double<I>(c, fit_dims_d.height);
+    Q const tnw = mul(c, from_double<I>(c, target_dims.width), tsq);
+    Q const tnh = from_double<I>(c, target_dims.height);
+    if (!c.ok || q_is_zero(fnw) || q_is_zero(fnh)) {
+        return out;
+    }
+    int const ratio_cmp = cmp(c, mul(c, tnw, fnh), mul(c, tnh, fnw));
+    bool width_drives = true;
+    switch (fit_method) {
+    case FDL_FIT_METHOD_FIT_ALL:
+        width_drives = (ratio_cmp <= 0);
+        break;
+    case FDL_FIT_METHOD_FILL:
+        width_drives = (ratio_cmp >= 0);
+        break;
+    case FDL_FIT_METHOD_WIDTH:
+        width_drives = true;
+        break;
+    case FDL_FIT_METHOD_HEIGHT:
+        width_drives = false;
+        break;
+    default:
+        return out;
+    }
+    Q const num = width_drives ? tnw : tnh;
+    Q const den = width_drives ? fnw : fnh;
+
+    QGeom<I> g = q_geom<I>(c, raw);
+    g = fill_gaps(c, g, q_pt<I>(c, anchor_offset_d));
+
+    // Scale: (v * source_squeeze * num) / (den * target_squeeze) on x / widths, (v * num) / den on y / heights.
+    auto sx = [&](Q const& v) { return div(c, mul(c, mul(c, v, ssq), num), mul(c, den, tsq)); };
+    auto sy = [&](Q const& v) { return div(c, mul(c, v, num), den); };
+    auto sd = [&](QDims<I> const& d) { return QDims<I>{sx(d.w), sy(d.h)}; };
+    auto sp = [&](QPt<I> const& p) { return QPt<I>{sx(p.x), sy(p.y)}; };
+    g = {sd(g.canvas), sd(g.eff), sd(g.prot), sd(g.fram), sp(g.eff_a), sp(g.prot_a), sp(g.fram_a)};
+
+    QDims<I> scaled_fit;
+    QPt<I> scaled_fit_anchor;
+    layer(g, fit_source, &scaled_fit, &scaled_fit_anchor);
+    QDims<I> const scaled_bbox = g.canvas;
+
+    // Output size per axis.
+    Q const max_wq = from_double<I>(c, max_w);
+    Q const max_hq = from_double<I>(c, max_h);
+    auto out_size = [&](Q const& canvas_size, Q const& max_size) {
+        if (has_max_dims && pad_to_max) {
+            return max_size;
+        }
+        if (has_max_dims && cmp(c, canvas_size, max_size) > 0) {
+            return max_size;
+        }
+        return canvas_size;
+    };
+    Q const out_w = out_size(g.canvas.w, max_wq);
+    Q const out_h = out_size(g.canvas.h, max_hq);
+
+    // Resolve an unset (0) target on the non-driving axis.
+    bool const width_would_crop = has_max_dims && cmp(c, scaled_bbox.w, max_wq) > 0;
+    bool const height_would_crop = has_max_dims && cmp(c, scaled_bbox.h, max_hq) > 0;
+    QDims<I> target = q_dims<I>(c, target_dims);
+    if (width_drives) {
+        if (!height_would_crop && q_is_zero(target.h)) {
+            target.h = scaled_bbox.h;
+        }
+    } else {
+        if (!width_would_crop && q_is_zero(target.w)) {
+            target.w = scaled_bbox.w;
+        }
+    }
+
+    Q factor_h = q_half<I>();
+    if (h_align == FDL_HALIGN_LEFT) {
+        factor_h = q_zero<I>();
+    } else if (h_align == FDL_HALIGN_RIGHT) {
+        factor_h = q_from_int<I>(1);
+    }
+    Q factor_v = q_half<I>();
+    if (v_align == FDL_VALIGN_TOP) {
+        factor_v = q_zero<I>();
+    } else if (v_align == FDL_VALIGN_BOTTOM) {
+        factor_v = q_from_int<I>(1);
+    }
+    Q const shift_x = alignment_shift(
+        c,
+        scaled_fit.w,
+        scaled_fit_anchor.x,
+        out_w,
+        g.canvas.w,
+        target.w,
+        h_align == FDL_HALIGN_CENTER,
+        factor_h,
+        pad_to_max);
+    Q const shift_y = alignment_shift(
+        c,
+        scaled_fit.h,
+        scaled_fit_anchor.y,
+        out_h,
+        g.canvas.h,
+        target.h,
+        v_align == FDL_VALIGN_CENTER,
+        factor_v,
+        pad_to_max);
+    QPt<I> content_translation = {shift_x, shift_y};
+    g.canvas = {out_w, out_h};
+
+    // Offset (theoretical anchors may be negative), clamp to >= 0, crop.
+    QPt<I> const theo_eff = {add(c, g.eff_a.x, shift_x), add(c, g.eff_a.y, shift_y)};
+    QPt<I> const theo_prot = {add(c, g.prot_a.x, shift_x), add(c, g.prot_a.y, shift_y)};
+    QPt<I> const theo_fram = {add(c, g.fram_a.x, shift_x), add(c, g.fram_a.y, shift_y)};
+    Q const zero = q_zero<I>();
+    g.eff_a = {qmax(c, theo_eff.x, zero), qmax(c, theo_eff.y, zero)};
+    g.prot_a = {qmax(c, theo_prot.x, zero), qmax(c, theo_prot.y, zero)};
+    g.fram_a = {qmax(c, theo_fram.x, zero), qmax(c, theo_fram.y, zero)};
+
+    QDims<I> vis_eff = crop_dim(c, g.eff, theo_eff, g.eff_a, g.canvas);
+    QDims<I> vis_prot = crop_dim(c, g.prot, theo_prot, g.prot_a, g.canvas);
+    QDims<I> vis_fram = crop_dim(c, g.fram, theo_fram, g.fram_a, g.canvas);
+    vis_eff = clamp_dims(c, vis_eff, g.canvas);
+    if (!dims_zero(vis_prot)) {
+        vis_prot = clamp_dims(c, vis_prot, vis_eff);
+    }
+    QDims<I> const parent = dims_zero(vis_prot) ? vis_eff : vis_prot;
+    vis_fram = clamp_dims(c, vis_fram, parent);
+    g.eff = vis_eff;
+    g.prot = vis_prot;
+    g.fram = vis_fram;
+
+    // Round integer-typed fields once, at the end, and fold the canvas delta into the content translation.
+    QDims<I> const pre_round_canvas = g.canvas;
+    g = geometry_round(c, g, rounding);
+    content_translation.x = add(c, content_translation.x, mul(c, sub(c, g.canvas.w, pre_round_canvas.w), q_half<I>()));
+    content_translation.y = add(c, content_translation.y, mul(c, sub(c, g.canvas.h, pre_round_canvas.h), q_half<I>()));
+
+    Q const scale = div(c, num, den);
+
+    if (!c.ok) {
+        return out;
+    }
+    out.geometry.canvas_dims = out_dims(c, g.canvas);
+    out.geometry.effective_dims = out_dims(c, g.eff);
+    out.geometry.protection_dims = out_dims(c, g.prot);
+    out.geometry.framing_dims = out_dims(c, g.fram);
+    out.geometry.effective_anchor = out_pt(c, g.eff_a);
+    out.geometry.protection_anchor = out_pt(c, g.prot_a);
+    out.geometry.framing_anchor = out_pt(c, g.fram_a);
+    out.content_translation = out_pt(c, content_translation);
+    out.scaled_bounding_box = out_dims(c, scaled_bbox);
+    out.scale_factor = to_double(c, scale);
+    out.ok = c.ok;
+    return out;
+}
+
+} // namespace
+
 namespace fdl::detail {
 
 fdl_template_result_t apply_canvas_template(
@@ -582,14 +689,61 @@ fdl_template_result_t apply_canvas_template(
         }
     }
 
+    fdl_geometry_t const geometry_raw = geometry;
     geometry = fdl_geometry_fill_hierarchy_gaps(geometry, anchor_offset);
+
+    // --- Exact path (phases 4-9c) ---
+    // The whole geometry pipeline is evaluated in exact rational arithmetic and converted to double once, at the end
+    // (see fdl_exact_geometry.h).  __int128 is tried first, then 256-bit integers where a calculation overflows it.
+    // The double pipeline below runs only if both overflow, or for non-finite inputs.
+    {
+        auto attempt = [&](auto tag) {
+            return run_exact_pipeline<decltype(tag)>(
+                geometry_raw,
+                anchor_offset,
+                fit_dims,
+                input_squeeze,
+                target_squeeze,
+                fit_source,
+                target_dims,
+                has_max_dims,
+                max_w,
+                max_h,
+                pad_to_max,
+                fit_method,
+                h_align,
+                v_align,
+                rounding);
+        };
+        exact_pipeline_result_t xr;
+#ifdef __SIZEOF_INT128__
+        xr = attempt(fdl::detail::bi::i128{});
+#endif
+        if (!xr.ok) {
+            xr = attempt(fdl::detail::bi::I256{});
+        }
+        if (xr.ok) {
+            return build_template_output_document(
+                tmpl,
+                source_canvas,
+                source_framing,
+                new_canvas_id,
+                new_fd_name,
+                source_context_label,
+                context_creator,
+                xr.geometry,
+                xr.scale_factor,
+                xr.content_translation,
+                xr.scaled_bounding_box,
+                target_squeeze);
+        }
+    }
 
     // --- Calculate scale factor ---
     fdl_dimensions_f64_t const fit_norm = fdl_dimensions_normalize(fit_dims, input_squeeze);
     fdl_dimensions_f64_t const target_norm = fdl_dimensions_normalize(target_dims, target_squeeze);
     auto const scale_ratio = fdl::detail::calculate_scale_ratio(fit_norm, target_norm, fit_method);
-    exact_scale_t const exact = make_exact_scale(fit_dims, input_squeeze, target_dims, target_squeeze, fit_method);
-    double const scale_factor = exact.ok ? exact.scale_factor : scale_ratio.numerator / scale_ratio.denominator;
+    double const scale_factor = scale_ratio.numerator / scale_ratio.denominator;
 
     // --- Phase 5: Scale (no rounding yet) ---
     // Use ratio-based scaling: (value * numerator) / denominator preserves precision
@@ -599,24 +753,8 @@ fdl_template_result_t apply_canvas_template(
     // (after crop).  Keeping all fields float through alignment/offset/crop
     // avoids intermediate quantization and lets the final round absorb
     // schema-integer deltas symmetrically via anchor shifts.
-    bool exact_ok = exact.ok;
-    if (exact_ok) {
-        fdl_geometry_t g = geometry;
-        g.canvas_dims = exact_dims(geometry.canvas_dims, exact, &exact_ok);
-        g.effective_dims = exact_dims(geometry.effective_dims, exact, &exact_ok);
-        g.protection_dims = exact_dims(geometry.protection_dims, exact, &exact_ok);
-        g.framing_dims = exact_dims(geometry.framing_dims, exact, &exact_ok);
-        g.effective_anchor = exact_point(geometry.effective_anchor, exact, &exact_ok);
-        g.protection_anchor = exact_point(geometry.protection_anchor, exact, &exact_ok);
-        g.framing_anchor = exact_point(geometry.framing_anchor, exact, &exact_ok);
-        if (exact_ok) {
-            geometry = g;
-        }
-    }
-    if (!exact_ok) {
-        geometry = fdl::detail::geometry_normalize_and_scale_ratio(
-            geometry, input_squeeze, scale_ratio.numerator, scale_ratio.denominator, target_squeeze);
-    }
+    geometry = fdl::detail::geometry_normalize_and_scale_ratio(
+        geometry, input_squeeze, scale_ratio.numerator, scale_ratio.denominator, target_squeeze);
 
     // Extract scaled values BEFORE crop
     fdl_dimensions_f64_t scaled_fit;
@@ -661,7 +799,7 @@ fdl_template_result_t apply_canvas_template(
         // fit_all/fill: calculate_scale_ratio() already picked the driving
         // axis above; read it back from its result instead of redoing the
         // w_ratio/h_ratio comparison.
-        width_drives_scale = exact_ok ? exact.width_drives : (scale_ratio.denominator == fit_norm.width);
+        width_drives_scale = scale_ratio.width_drives;
         break;
     }
     // The 0-sentinel substitution above is skipped when the axis instead

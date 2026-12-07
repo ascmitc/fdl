@@ -17,7 +17,6 @@
  * - **Crop**: Clips dimensions to visible portion within canvas bounds,
  *   enforcing the hierarchy invariant.
  */
-#include "fdl_exact.h"
 #include "fdl_geometry.h"
 
 #include "fdl_constants.h"
@@ -185,11 +184,8 @@ fdl_geometry_t geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy)
     //      = min(float_dim, canvas - anchor).  Float, no rounding.
     //   6. Re-establish hierarchy: clamp protection / framing down to
     //      effective only when they exceed it (preserves 0 = "unset").
-    // Snap values within noise of an integer so the rounding deltas and the ceil act on the intended value.
-    fdl_dimensions_f64_t const float_canvas = {
-        fdl::detail::snap_to_int(geo.canvas_dims.width), fdl::detail::snap_to_int(geo.canvas_dims.height)};
-    fdl_dimensions_f64_t const float_eff = {
-        fdl::detail::snap_to_int(geo.effective_dims.width), fdl::detail::snap_to_int(geo.effective_dims.height)};
+    fdl_dimensions_f64_t const float_canvas = geo.canvas_dims;
+    fdl_dimensions_f64_t const float_eff = geo.effective_dims;
 
     // 1) Round canvas per strategy.
     geo.canvas_dims = fdl_round_dimensions(float_canvas, strategy.even, strategy.mode);

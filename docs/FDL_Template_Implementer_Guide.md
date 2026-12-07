@@ -859,6 +859,18 @@ Note: Phase 5 no longer rounds, so values here are floats.  The FIT detection
 is still exact because it relies on variable identity in the assignment, not on
 values happening to land on integers.
 
+### 5.7 Exact Arithmetic and Floating-Point Noise
+
+The reference implementation evaluates the geometry pipeline (Phases 3 to 9b) in exact rational arithmetic and
+converts to double once, when the output is written.  Values are read as the shortest decimal that round-trips to the
+stored double (1.65 is 33/20), and every decision (fit-axis comparison, `floor`, `ceil`, round) is taken on the exact
+value.  An implementation that works in doubles will differ from it by float noise, and in rare cases by one pixel in
+an integer field.  See [Exact arithmetic](FDL_Apply_Template_Logic.md#exact-arithmetic-reference-implementation).
+
+There is no tolerance.  Whether integer decisions should treat a value within a small distance of an integer as that
+integer, for inputs whose stored decimals are already slightly off, is not defined by the spec and is deferred to a
+future revision (2.1).
+
 ---
 
 ## 6. Output Generation

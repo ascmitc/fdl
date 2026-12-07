@@ -191,9 +191,13 @@ Apply the scale factor to **all** dimensions and anchors uniformly, in float.
 intermediate calculations (alignment, offset, crop) operate on exact scaled
 values without quantization drift.
 
-> **Precision note**: The scale factor is kept internally as a ratio
-> (numerator / denominator) to avoid IEEE 754 precision loss. The computation
-> uses `(value x numerator) / denominator` instead of `value x (num / den)`.
+> **Precision note**: In the reference implementation steps 3 to 9b are evaluated
+> in exact rational arithmetic, not in IEEE 754 doubles; see
+> [Exact arithmetic](#exact-arithmetic-reference-implementation) below. The
+> scale factor is a ratio (numerator / denominator) and every value is carried
+> as an exact ratio until it is converted to a double once, when the output is
+> written. A double-based implementation should at least compute
+> `(value x numerator) / denominator` instead of `value x (num / den)`.
 
 **Normalize and scale** (per value):
 
@@ -215,6 +219,35 @@ canvas extent**; it is stored as a custom attribute on the output canvas
 (`_scaled_bounding_box`) so downstream image processing can work from the
 exact scaled bounding box rather than the rounded integer `canvas.dimensions`
 produced by step 9b.
+
+---
+
+## Exact arithmetic (reference implementation)
+
+Doubles cannot hold values such as 1.65, 0.9090909090909091 (10/11 stored to 16 digits) or 1/3, so a
+double-based pipeline adds rounding error at every step. That error can flip a `ceil`, a `round` or the choice of
+fit axis and produce a canvas or effective dimension that is one pixel off, or write anchors such as
+`212.9999999999998` where the exact value is 213.
+
+The reference implementation (`fdl_exact_geometry.h`) therefore:
+
+1. Reads every stored number as the **shortest decimal that round-trips to it** (1.65 -> 33/20). This is the number as
+   it was written in the FDL, not the binary value that happens to be stored.
+2. Evaluates steps 3 to 9b (fill gaps, scale, output size, alignment, offset, crop, rounding, content translation) on
+   exact rationals. `__int128` is used first and 256-bit integers if a calculation overflows it. Every comparison,
+   `floor`, `ceil` and round is taken on the exact value; the fit axis is chosen by exact cross-multiplication.
+3. Converts each output value to a double **once**, correctly rounded (round half to even).
+4. Falls back to the double pipeline below only if even the 256-bit calculation overflows, or for non-finite inputs.
+
+There is **no tolerance** anywhere: stored values are never modified and decisions follow the stored digits.
+
+> **Open point for spec 2.1 / the implementation guide.** Some FDLs store values that are already slightly off
+> (a repeating decimal truncated to 16 digits, or an anchor written as `212.9999999999998` by an earlier tool). Taken
+> literally, such a value can land a hair above or below an integer and change an integer decision (for example an
+> effective width of 2521 instead of 2520). The spec does not define a tolerance. Treating values within a small
+> tolerance of an integer (a fixed 1e-7 pixel was evaluated) as that integer, at the integer decisions only (canvas
+> rounding and the effective-dimension `ceil`), is deferred to a future spec revision so that all implementations
+> agree on it. `Scen_37` in `resources/FDL/EdgeCases/float_noise` documents the literal behaviour.
 
 ---
 

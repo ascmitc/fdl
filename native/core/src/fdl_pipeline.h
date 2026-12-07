@@ -24,8 +24,11 @@ namespace fdl::detail {
  * fit within 2^53.
  */
 struct scale_ratio_t {
-    double numerator;
-    double denominator;
+    double numerator = 0.0;
+    double denominator = 1.0;
+    /// True if the width ratio drives the scale.  Needed because numerator == width of the fit source is ambiguous
+    /// when the width and height ratios are equal (e.g. a square fit source).
+    bool width_drives = true;
 };
 
 /**

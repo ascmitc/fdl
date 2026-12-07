@@ -40,17 +40,17 @@ scale_ratio_t calculate_scale_ratio(
 
     switch (fit_method) {
     case FDL_FIT_METHOD_FIT_ALL:
-        return (w_ratio <= h_ratio) ? scale_ratio_t{target_norm.width, fit_norm.width}
-                                    : scale_ratio_t{target_norm.height, fit_norm.height};
+        return (w_ratio <= h_ratio) ? scale_ratio_t{target_norm.width, fit_norm.width, true}
+                                    : scale_ratio_t{target_norm.height, fit_norm.height, false};
     case FDL_FIT_METHOD_FILL:
-        return (w_ratio >= h_ratio) ? scale_ratio_t{target_norm.width, fit_norm.width}
-                                    : scale_ratio_t{target_norm.height, fit_norm.height};
+        return (w_ratio >= h_ratio) ? scale_ratio_t{target_norm.width, fit_norm.width, true}
+                                    : scale_ratio_t{target_norm.height, fit_norm.height, false};
     case FDL_FIT_METHOD_WIDTH:
-        return {target_norm.width, fit_norm.width};
+        return {target_norm.width, fit_norm.width, true};
     case FDL_FIT_METHOD_HEIGHT:
-        return {target_norm.height, fit_norm.height};
+        return {target_norm.height, fit_norm.height, false};
     default:
-        return {0.0, fdl::constants::kIdentityDenominator};
+        return {0.0, fdl::constants::kIdentityDenominator, true};
     }
 }
 
