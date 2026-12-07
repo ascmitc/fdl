@@ -28,9 +28,16 @@ def _find(items, key_values):
     return None
 
 
+def _source_dir(scenario):
+    """Scenario folder, or the shared source directory (relative to the FDL resources root) the scenario names."""
+    if "source_dir" in scenario:
+        return FOLDER.parents[1] / scenario["source_dir"]
+    return FOLDER / scenario["scenario"]
+
+
 def _apply(scenario):
     folder = FOLDER / scenario["scenario"]
-    source = read_from_file(folder / scenario["source_fdl"])
+    source = read_from_file(_source_dir(scenario) / scenario["source_fdl"])
     template_fdl = read_from_file(folder / scenario["template"])
 
     context = _find(source.contexts, [("label", scenario["context"])])

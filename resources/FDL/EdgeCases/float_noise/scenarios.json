@@ -9,7 +9,8 @@
     "template_label": "Template: round down, canvas and framing",
     "framing_intent": "squeeze_1_8_intent",
     "result_fdl": "Scen35-RESULT-test_squeeze_1_8_source.fdl",
-    "result_exr": "Scen35-RESULT-test_squeeze_1_8_source.001001.exr"
+    "result_exr": "Scen35-RESULT-test_squeeze_1_8_source.001001.exr",
+    "source_dir": "EdgeCases/generated/source"
   },
   {
     "scenario": "Scen_36_EffectiveDim_CeilNoise",
@@ -21,7 +22,8 @@
     "template_label": "Template: top-left from effective",
     "framing_intent": "1",
     "result_fdl": "Scen36-RESULT-Test_32_ARRI_Alexa_65_EffectiveDim.fdl",
-    "result_exr": "Scen36-RESULT-Test_32_ARRI_Alexa_65_EffectiveDim.001001.exr"
+    "result_exr": "Scen36-RESULT-Test_32_ARRI_Alexa_65_EffectiveDim.001001.exr",
+    "source_dir": "New_Source_Files"
   },
   {
     "scenario": "Scen_37_ChainedResult_CeilNoise",
@@ -57,7 +59,8 @@
     "template_label": "Rounding Even Down - FX3 1.1x",
     "framing_intent": "1",
     "result_fdl": "Scen39-RESULT-Test_03_Sony_FX3.fdl",
-    "result_exr": "Scen39-RESULT-Test_03_Sony_FX3.001001.exr"
+    "result_exr": "Scen39-RESULT-Test_03_Sony_FX3.001001.exr",
+    "source_dir": "New_Source_Files"
   },
   {
     "scenario": "Scen_40_BankersHalf",
@@ -69,7 +72,8 @@
     "template_label": "Bankers Half - URSA 12K 0.75x",
     "framing_intent": "1",
     "result_fdl": "Scen40-RESULT-Test_12_Blackmagic_URSA_Cine_12K_LF.fdl",
-    "result_exr": "Scen40-RESULT-Test_12_Blackmagic_URSA_Cine_12K_LF.001001.exr"
+    "result_exr": "Scen40-RESULT-Test_12_Blackmagic_URSA_Cine_12K_LF.001001.exr",
+    "source_dir": "New_Source_Files"
   },
   {
     "scenario": "Scen_41_FitHeight",
@@ -81,7 +85,8 @@
     "template_label": "Template: fit height, round down",
     "framing_intent": "1",
     "result_fdl": "Scen41-RESULT-Test_12_Blackmagic_URSA_Cine_12K_LF.fdl",
-    "result_exr": "Scen41-RESULT-Test_12_Blackmagic_URSA_Cine_12K_LF.001001.exr"
+    "result_exr": "Scen41-RESULT-Test_12_Blackmagic_URSA_Cine_12K_LF.001001.exr",
+    "source_dir": "New_Source_Files"
   },
   {
     "scenario": "Scen_42_SqueezeToSqueeze",
@@ -93,7 +98,8 @@
     "template_label": "Template: squeeze 1.8 to 1.3, round down",
     "framing_intent": "squeeze_1_8_intent",
     "result_fdl": "Scen42-RESULT-test_squeeze_1_8_source.fdl",
-    "result_exr": "Scen42-RESULT-test_squeeze_1_8_source.001001.exr"
+    "result_exr": "Scen42-RESULT-test_squeeze_1_8_source.001001.exr",
+    "source_dir": "EdgeCases/generated/source"
   },
   {
     "scenario": "Scen_43_StoredNoise_LiteralCeil",
