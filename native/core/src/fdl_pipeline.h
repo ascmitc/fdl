@@ -12,6 +12,8 @@
 
 #include "fdl/fdl_core.h"
 
+#include "fdl_constants.h"
+
 namespace fdl::detail {
 
 /**
@@ -25,7 +27,7 @@ namespace fdl::detail {
  */
 struct scale_ratio_t {
     double numerator = 0.0;
-    double denominator = 1.0;
+    double denominator = fdl::constants::kIdentityDenominator;
     /// True if the width ratio drives the scale.  Needed because numerator == width of the fit source is ambiguous
     /// when the width and height ratios are equal (e.g. a square fit source).
     bool width_drives = true;

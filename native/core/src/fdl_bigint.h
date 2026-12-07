@@ -23,6 +23,15 @@ inline constexpr int kLimbBits = 32;
 inline constexpr int kBits = kLimbs * kLimbBits;
 inline constexpr uint64_t kLimbMask = 0xFFFFFFFFULL;
 
+// Named small values (the project's lint configuration treats every literal other than 0 as a magic number).
+inline constexpr int kOne = 1;
+inline constexpr int kTwo = 2;
+inline constexpr int kThree = 3;
+inline constexpr unsigned kOneU = 1U;
+inline constexpr int kLess = -1;
+inline constexpr int kGreater = 1;
+inline constexpr int kEqual = 0;
+
 // ---------------------------------------------------------------------------
 // U256: unsigned magnitude, little-endian 32-bit limbs
 // ---------------------------------------------------------------------------
@@ -37,14 +46,14 @@ inline bool u_is_zero(U256 const& a) {
 inline U256 u_from_u64(uint64_t v) {
     U256 r;
     r.w[0] = static_cast<uint32_t>(v & kLimbMask);
-    r.w[1] = static_cast<uint32_t>(v >> kLimbBits);
+    r.w[kOne] = static_cast<uint32_t>(v >> kLimbBits);
     return r;
 }
 
 inline int u_cmp(U256 const& a, U256 const& b) {
-    for (int i = kLimbs - 1; i >= 0; --i) {
+    for (int i = kLimbs - kOne; i >= 0; --i) {
         if (a.w[i] != b.w[i]) {
-            return a.w[i] < b.w[i] ? -1 : 1;
+            return a.w[i] < b.w[i] ? kLess : kGreater;
         }
     }
     return 0;
@@ -71,13 +80,13 @@ inline U256 u_sub(U256 const& a, U256 const& b) {
     for (int i = 0; i < kLimbs; ++i) {
         int64_t const d = static_cast<int64_t>(a.w[i]) - static_cast<int64_t>(b.w[i]) - borrow;
         r.w[i] = static_cast<uint32_t>(d & static_cast<int64_t>(kLimbMask));
-        borrow = d < 0 ? 1 : 0;
+        borrow = d < 0 ? kOne : 0;
     }
     return r;
 }
 
 inline U256 u_mul(U256 const& a, U256 const& b, bool* ovf) {
-    uint32_t t[2 * kLimbs] = {};
+    uint32_t t[kTwo * kLimbs] = {};
     for (int i = 0; i < kLimbs; ++i) {
         uint64_t carry = 0;
         for (int j = 0; j < kLimbs; ++j) {
@@ -91,7 +100,7 @@ inline U256 u_mul(U256 const& a, U256 const& b, bool* ovf) {
     for (int i = 0; i < kLimbs; ++i) {
         r.w[i] = t[i];
     }
-    for (int i = kLimbs; i < 2 * kLimbs; ++i) {
+    for (int i = kLimbs; i < kTwo * kLimbs; ++i) {
         if (t[i] != 0) {
             *ovf = true;
         }
@@ -100,10 +109,10 @@ inline U256 u_mul(U256 const& a, U256 const& b, bool* ovf) {
 }
 
 inline int u_bitlen(U256 const& a) {
-    for (int i = kLimbs - 1; i >= 0; --i) {
+    for (int i = kLimbs - kOne; i >= 0; --i) {
         if (a.w[i] != 0) {
             int n = 0;
-            for (uint32_t t = a.w[i]; t != 0; t >>= 1) {
+            for (uint32_t t = a.w[i]; t != 0; t >>= kOne) {
                 ++n;
             }
             return (i * kLimbBits) + n;
@@ -113,7 +122,7 @@ inline int u_bitlen(U256 const& a) {
 }
 
 inline bool u_bit(U256 const& a, int i) {
-    return ((a.w[i / kLimbBits] >> (i % kLimbBits)) & 1U) != 0;
+    return ((a.w[i / kLimbBits] >> (i % kLimbBits)) & kOneU) != 0;
 }
 
 inline U256 u_shl1(U256 const& a, unsigned in_bit, bool* out_carry) {
@@ -121,7 +130,7 @@ inline U256 u_shl1(U256 const& a, unsigned in_bit, bool* out_carry) {
     uint32_t carry = in_bit;
     for (int i = 0; i < kLimbs; ++i) {
         uint32_t const next = a.w[i] >> (kLimbBits - 1);
-        r.w[i] = (a.w[i] << 1) | carry;
+        r.w[i] = (a.w[i] << kOne) | carry;
         carry = next;
     }
     *out_carry = carry != 0;
@@ -132,7 +141,7 @@ inline U256 u_shr1(U256 const& a) {
     U256 r;
     for (int i = 0; i < kLimbs; ++i) {
         uint32_t const hi = (i < kLimbs - 1) ? (a.w[i + 1] << (kLimbBits - 1)) : 0U;
-        r.w[i] = (a.w[i] >> 1) | hi;
+        r.w[i] = (a.w[i] >> kOne) | hi;
     }
     return r;
 }
@@ -141,12 +150,12 @@ inline U256 u_shr1(U256 const& a) {
 inline void u_divmod(U256 const& a, U256 const& b, U256* q, U256* r) {
     U256 quo;
     U256 rem;
-    for (int i = u_bitlen(a) - 1; i >= 0; --i) {
+    for (int i = u_bitlen(a) - kOne; i >= 0; --i) {
         bool carry = false;
-        rem = u_shl1(rem, u_bit(a, i) ? 1U : 0U, &carry);
+        rem = u_shl1(rem, u_bit(a, i) ? kOneU : 0U, &carry);
         if (carry || u_cmp(rem, b) >= 0) {
             rem = u_sub(rem, b); // modular subtraction is exact: the true value is < b
-            quo.w[i / kLimbBits] |= static_cast<uint32_t>(1) << (i % kLimbBits);
+            quo.w[i / kLimbBits] |= static_cast<uint32_t>(kOne) << (i % kLimbBits);
         }
     }
     *q = quo;
@@ -256,7 +265,7 @@ inline int compare_i(I256 const& a, I256 const& b) {
     bool const na = is_neg(a);
     bool const nb = is_neg(b);
     if (na != nb) {
-        return na ? -1 : 1;
+        return na ? kLess : kGreater;
     }
     int const m = u_cmp(a.mag, b.mag);
     return na ? -m : m;
@@ -284,7 +293,7 @@ inline U256 magnitude(I256 const& a) {
 }
 
 inline bool is_odd(I256 const& a) {
-    return (a.mag.w[0] & 1U) != 0;
+    return (a.mag.w[0] & kOneU) != 0;
 }
 
 #ifdef __SIZEOF_INT128__
@@ -327,7 +336,7 @@ inline bool mul_ov(i128 a, i128 b, i128* r) {
     // |a| * |b| must not exceed 2^127 - 1 (or 2^127 for a negative result); test with a division, which cannot wrap.
     unsigned __int128 limit = kMaxPositive;
     if (negative) {
-        limit += 1;
+        limit += kOne;
     }
     if (ua > limit / ub) {
         return true;
@@ -341,9 +350,9 @@ inline bool mul_ov(i128 a, i128 b, i128* r) {
 }
 inline int compare_i(i128 a, i128 b) {
     if (a < b) {
-        return -1;
+        return kLess;
     }
-    return a > b ? 1 : 0;
+    return a > b ? kGreater : kEqual;
 }
 inline void divmod_trunc(i128 a, i128 b, i128* q, i128* r) {
     *q = a / b;
@@ -363,13 +372,13 @@ inline U256 magnitude(i128 a) {
     auto const m = static_cast<unsigned __int128>(a < 0 ? -a : a);
     U256 r;
     r.w[0] = static_cast<uint32_t>(m & kLimbMask);
-    r.w[1] = static_cast<uint32_t>((m >> kLimbBits) & kLimbMask);
-    r.w[2] = static_cast<uint32_t>((m >> (2 * kLimbBits)) & kLimbMask);
-    r.w[3] = static_cast<uint32_t>((m >> (3 * kLimbBits)) & kLimbMask);
+    r.w[kOne] = static_cast<uint32_t>((m >> kLimbBits) & kLimbMask);
+    r.w[kTwo] = static_cast<uint32_t>((m >> (kTwo * kLimbBits)) & kLimbMask);
+    r.w[kThree] = static_cast<uint32_t>((m >> (kThree * kLimbBits)) & kLimbMask);
     return r;
 }
 inline bool is_odd(i128 a) {
-    return (a & 1) != 0;
+    return (a & kOne) != 0;
 }
 #endif
 

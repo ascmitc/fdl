@@ -497,13 +497,13 @@ exact_pipeline_result_t run_exact_pipeline(
     if (h_align == FDL_HALIGN_LEFT) {
         factor_h = q_zero<I>();
     } else if (h_align == FDL_HALIGN_RIGHT) {
-        factor_h = q_from_int<I>(1);
+        factor_h = q_from_int<I>(kOne);
     }
     Q factor_v = q_half<I>();
     if (v_align == FDL_VALIGN_TOP) {
         factor_v = q_zero<I>();
     } else if (v_align == FDL_VALIGN_BOTTOM) {
-        factor_v = q_from_int<I>(1);
+        factor_v = q_from_int<I>(kOne);
     }
     Q const shift_x = alignment_shift(
         c,

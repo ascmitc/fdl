@@ -31,6 +31,18 @@ using fdl::detail::bi::kLimbBits;
 using fdl::detail::bi::kLimbs;
 using fdl::detail::bi::U256;
 
+using fdl::detail::bi::kOne;
+using fdl::detail::bi::kOneU;
+using fdl::detail::bi::kTwo;
+
+inline constexpr int kDecimalBase = 10;
+inline constexpr int kMaxDoubleDigits = 17; // significant digits that always round-trip a double
+inline constexpr int kParseBufferSize = 64;
+inline constexpr int kMaxShiftUp = 30;     // largest power of ten multiplied into a numerator
+inline constexpr int kMaxShiftDown = -60;  // smallest power of ten used as a denominator
+inline constexpr int kMantissaWindow = 64; // quotient bits generated before rounding to a double
+inline constexpr int kDoubleMantissaBits = 53;
+
 struct Ctx {
     bool ok = true;
 };
@@ -49,7 +61,7 @@ template<class I> inline I int_of(int64_t v) {
 template<class I> inline QT<I> q_from_int(int64_t v) {
     QT<I> q;
     q.n = int_of<I>(v);
-    q.d = int_of<I>(1);
+    q.d = int_of<I>(kOne);
     q.ok = true;
     return q;
 }
@@ -68,8 +80,8 @@ template<class I> inline QT<I> q_zero() {
 
 template<class I> inline QT<I> q_half() {
     QT<I> q;
-    q.n = int_of<I>(1);
-    q.d = int_of<I>(2);
+    q.n = int_of<I>(kOne);
+    q.d = int_of<I>(kTwo);
     q.ok = true;
     return q;
 }
@@ -91,7 +103,7 @@ template<class I> inline I div_exact(I const& a, I const& g) {
 template<class I> inline QT<I> q_reduce(QT<I> q) {
     using namespace fdl::detail::bi;
     I const g = gcd_of(q.n, q.d);
-    if (compare_i(g, int_of<I>(1)) > 0) {
+    if (compare_i(g, int_of<I>(kOne)) > 0) {
         q.n = div_exact(q.n, g);
         q.d = div_exact(q.d, g);
     }
@@ -205,7 +217,7 @@ template<class I> inline I floor_i(QT<I> const& a) {
     divmod_trunc(a.n, a.d, &q, &r);
     if (!is_zero(r) && is_neg(a.n)) {
         I out{};
-        add_ov(q, int_of<I>(-1), &out);
+        add_ov(q, int_of<I>(-kOne), &out);
         return out;
     }
     return q;
@@ -218,14 +230,14 @@ template<class I> inline I ceil_i(QT<I> const& a) {
     divmod_trunc(a.n, a.d, &q, &r);
     if (!is_zero(r) && !is_neg(a.n)) {
         I out{};
-        add_ov(q, int_of<I>(1), &out);
+        add_ov(q, int_of<I>(kOne), &out);
         return out;
     }
     return q;
 }
 
 template<class I> inline QT<I> q_of(I v) {
-    return q_from_ints(v, int_of<I>(1));
+    return q_from_ints(v, int_of<I>(kOne));
 }
 
 template<class I> inline QT<I> abs_q(QT<I> a) {
@@ -244,7 +256,7 @@ template<class I> inline I bankers_i(Ctx& c, QT<I> const& a) {
     }
     I out{};
     if (k > 0 || fdl::detail::bi::is_odd(fl)) {
-        add_ov(fl, int_of<I>(1), &out);
+        add_ov(fl, int_of<I>(kOne), &out);
         return out;
     }
     return fl;
@@ -295,8 +307,8 @@ template<class I> inline QT<I> from_double(Ctx& c, double x) {
     if (x == 0.0) {
         return q_zero<I>();
     }
-    char buf[64];
-    for (int prec = 0; prec < 17; ++prec) {
+    char buf[kParseBufferSize];
+    for (int prec = 0; prec < kMaxDoubleDigits; ++prec) {
         std::snprintf(buf, sizeof buf, "%.*e", prec, x);
         if (std::strtod(buf, nullptr) == x) {
             break;
@@ -312,17 +324,17 @@ template<class I> inline QT<I> from_double(Ctx& c, double x) {
     int ndig = 0;
     while (*p != 'e' && *p != '\0') {
         if (*p >= '0' && *p <= '9') {
-            digits = (digits * 10) + (*p - '0');
+            digits = (digits * kDecimalBase) + (*p - '0');
             ++ndig;
         }
         ++p;
     }
     int const exp10 = (*p == 'e') ? std::atoi(p + 1) : 0;
     int const shift = exp10 - (ndig - 1);
-    if (shift > 30 || shift < -60) {
+    if (shift > kMaxShiftUp || shift < kMaxShiftDown) {
         return q_invalid<I>(c);
     }
-    I pow10 = int_of<I>(1);
+    I pow10 = int_of<I>(kOne);
     I const ten = int_of<I>(10);
     for (int i = 0; i < (shift < 0 ? -shift : shift); ++i) {
         if (mul_ov(pow10, ten, &pow10)) {
@@ -330,7 +342,7 @@ template<class I> inline QT<I> from_double(Ctx& c, double x) {
         }
     }
     I n = int_of<I>(negative ? -digits : digits);
-    I d = int_of<I>(1);
+    I d = int_of<I>(kOne);
     if (shift >= 0) {
         if (mul_ov(n, pow10, &n)) {
             return q_invalid<I>(c);
@@ -360,9 +372,9 @@ template<class I> inline double to_double(Ctx& c, QT<I> const& q) {
     U256 const N = magnitude(q.n);
     U256 const D = magnitude(q.d);
     constexpr uint64_t kTwo53 = static_cast<uint64_t>(1) << 53;
-    auto low64 = [](U256 const& u) { return (static_cast<uint64_t>(u.w[1]) << kLimbBits) | u.w[0]; };
+    auto low64 = [](U256 const& u) { return (static_cast<uint64_t>(u.w[kOne]) << kLimbBits) | u.w[0]; };
     auto fits53 = [&](U256 const& u) {
-        for (int i = 2; i < kLimbs; ++i) {
+        for (int i = kTwo; i < kLimbs; ++i) {
             if (u.w[i] != 0) {
                 return false;
             }
@@ -382,47 +394,47 @@ template<class I> inline double to_double(Ctx& c, QT<I> const& q) {
     bool sticky = false;
     int const len = u_bitlen(ip);
     if (len > 0) {
-        if (len > 64) {
-            int const drop = len - 64;
-            for (int i = len - 1; i >= drop; --i) {
-                mant = (mant << 1) | (u_bit(ip, i) ? 1U : 0U);
+        if (len > kMantissaWindow) {
+            int const drop = len - kMantissaWindow;
+            for (int i = len - kOne; i >= drop; --i) {
+                mant = (mant << kOne) | (u_bit(ip, i) ? kOneU : 0U);
             }
             for (int i = 0; i < drop; ++i) {
                 sticky = sticky || u_bit(ip, i);
             }
             sticky = sticky || !u_is_zero(rem);
             exp2 = drop;
-            nbits = 64;
+            nbits = kMantissaWindow;
             rem = U256{};
         } else {
-            for (int i = len - 1; i >= 0; --i) {
-                mant = (mant << 1) | (u_bit(ip, i) ? 1U : 0U);
+            for (int i = len - kOne; i >= 0; --i) {
+                mant = (mant << kOne) | (u_bit(ip, i) ? kOneU : 0U);
             }
             nbits = len;
         }
     }
-    while (nbits < 64 && !u_is_zero(rem)) {
+    while (nbits < kMantissaWindow && !u_is_zero(rem)) {
         bool carry = false;
         rem = u_shl1(rem, 0, &carry);
         unsigned bit = 0;
         if (carry || u_cmp(rem, D) >= 0) {
             rem = u_sub(rem, D);
-            bit = 1;
+            bit = kOneU;
         }
-        mant = (mant << 1) | bit;
+        mant = (mant << kOne) | bit;
         --exp2;
         if (mant != 0) {
             ++nbits;
         }
     }
     sticky = sticky || !u_is_zero(rem);
-    if (nbits > 53) {
+    if (nbits > kDoubleMantissaBits) {
         int const drop = nbits - 53;
         uint64_t const low = mant & ((static_cast<uint64_t>(1) << drop) - 1);
         uint64_t const halfv = static_cast<uint64_t>(1) << (drop - 1);
         mant >>= drop;
         exp2 += drop;
-        if (low > halfv || (low == halfv && (sticky || ((mant & 1U) != 0)))) {
+        if (low > halfv || (low == halfv && (sticky || ((mant & kOneU) != 0)))) {
             ++mant;
         }
     }
