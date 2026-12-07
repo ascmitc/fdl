@@ -20,13 +20,6 @@ FOLDER = Path(__file__).parents[4] / "resources" / "FDL" / "EdgeCases" / "float_
 SCENARIOS = json.loads((FOLDER / "scenarios.json").read_text())
 TOLERANCE = 1e-6
 
-# The pipeline takes every decision on the exact value of the stored decimals; it has no tolerance.  The source of
-# Scen_37 is the published Scen5 result, whose stored anchor is 212.9999999999998 (noise written by an earlier tool).
-# Taken literally, that value makes the effective width one pixel larger than the intended 1920.  Treating values
-# within a tolerance of an integer as that integer is deferred to spec 2.1; until then this scenario documents the
-# literal result for the effective dimensions.
-LITERAL_EFFECTIVE = {"Scen_37_ChainedResult_CeilNoise": (1921, 2160)}
-
 
 def _find(items, key_values):
     for item in items:
@@ -77,10 +70,7 @@ def test_float_noise_scenario(scenario):
     assert result.canvas.dimensions.width == exp_canvas.dimensions.width
     assert result.canvas.dimensions.height == exp_canvas.dimensions.height
 
-    if scenario["scenario"] in LITERAL_EFFECTIVE:
-        eff = result.canvas.effective_dimensions
-        assert (eff.width, eff.height) == LITERAL_EFFECTIVE[scenario["scenario"]]
-    elif exp_canvas.effective_dimensions is not None:
+    if exp_canvas.effective_dimensions is not None:
         eff = result.canvas.effective_dimensions
         assert eff is not None
         assert eff.width == exp_canvas.effective_dimensions.width
@@ -116,3 +106,40 @@ def test_float_noise_scenario_custom_attributes(scenario):
         assert _close(got["_content_translation"][key], expected["_content_translation"][key])
     for key in ("width", "height"):
         assert _close(got["_scaled_bounding_box"][key], expected["_scaled_bounding_box"][key])
+
+
+def _output_effective(scenario):
+    result = _apply(scenario)
+    eff = result.canvas.effective_dimensions
+    return (eff.width, eff.height), _output_attrs(result)
+
+
+def _scenario(name):
+    return next(s for s in SCENARIOS if s["scenario"] == name)
+
+
+def test_scen_37_chained_source_is_exact_and_gives_the_intended_result():
+    """Scen_37: a chained result whose stored values are exactly representable gives the intended integers."""
+    source = (FOLDER / "Scen_37_ChainedResult_CeilNoise" / "B_ChainedScen5B_4448x3096_1x.fdl").read_text()
+    assert "212.9999999999998" not in source
+
+    size, attrs = _output_effective(_scenario("Scen_37_ChainedResult_CeilNoise"))
+    # Height drives the fit: 2160 / 2400 = 9/10, so the scaled protection width is 4266 * 9/10 / 2 = 1919.7,
+    # and the effective width is its ceil.
+    assert attrs["_scale_factor"] == 0.9
+    assert attrs["_scaled_bounding_box"]["width"] == 1919.7
+    assert size == (1920, 2160)
+
+
+def test_scen_43_stored_noise_is_followed_literally():
+    """Scen_43 shows the problem on purpose: stored noise in the source is followed, not corrected.
+
+    The source is a published chained result that stores 212.9999999999998 and repeating decimals rounded to a double.
+    Taken literally these put the scaled width a hair above 1920, so the effective width is 1921 where the intended
+    value is 1920.  Treating values within a tolerance of an integer as that integer is deferred to spec 2.1.
+    """
+    source = (FOLDER / "Scen_43_StoredNoise_LiteralCeil" / "B_ChainedScen5B_4448x3096_1x.fdl").read_text()
+    assert "212.9999999999998" in source
+
+    size, _ = _output_effective(_scenario("Scen_43_StoredNoise_LiteralCeil"))
+    assert size == (1921, 2160)

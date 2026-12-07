@@ -247,7 +247,7 @@ There is **no tolerance** anywhere: stored values are never modified and decisio
 > effective width of 2521 instead of 2520). The spec does not define a tolerance. Treating values within a small
 > tolerance of an integer (a fixed 1e-7 pixel was evaluated) as that integer, at the integer decisions only (canvas
 > rounding and the effective-dimension `ceil`), is deferred to a future spec revision so that all implementations
-> agree on it. `Scen_37` in `resources/FDL/EdgeCases/float_noise` documents the literal behaviour.
+> agree on it. `Scen_43` in `resources/FDL/EdgeCases/float_noise` shows the literal behaviour on purpose; `Scen_37` is the same chain with exactly representable values and gives the intended result.
 
 ---
 
