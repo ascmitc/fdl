@@ -1412,6 +1412,29 @@ const SCENARIOS: ScenarioConfig[] = [
       },
     ],
   },
+  {
+    number: 44,
+    name: "StoredNoise_CanvasGrows",
+    dirName: "Scen_44_StoredNoise_CanvasGrows",
+    templateFilename: "Scen_44_StoredNoise_CanvasGrows.fdl",
+    resultPattern: "Scen44-RESULT-{variant}.fdl",
+    contextLabel: "Generated Context",
+    canvasLabel: "4096x3072",
+    templateLabel: "Template: fit width, even up",
+    framingIntentId: "squeeze_1_5_intent",
+    contextCreator: "ASC FDL Tools",
+    customTemplatePath: "EdgeCases/float_noise/Scen_44_StoredNoise_CanvasGrows",
+    customSourceDir: "EdgeCases/generated/source",
+    customResultsDir: "EdgeCases/float_noise/Scen_44_StoredNoise_CanvasGrows",
+    variants: [
+      {
+        letter: "FLOAT_NOISE",
+        fdlBasename: "test_squeeze_1_5_source",
+        contextLabel: "Generated Context",
+        canvasLabel: "4096x3072",
+      },
+    ],
+  },
 ];
 
 // ---------------------------------------------------------------------------

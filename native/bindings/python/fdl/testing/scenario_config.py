@@ -1351,6 +1351,31 @@ SCENARIO_CONFIGS: dict[int, ScenarioConfig] = {
         custom_source_dir="EdgeCases/float_noise/Scen_43_StoredNoise_LiteralCeil",
         custom_results_dir="EdgeCases/float_noise/Scen_43_StoredNoise_LiteralCeil",
     ),
+    44: ScenarioConfig(
+        number=44,
+        name="StoredNoise_CanvasGrows",
+        dir_name="Scen_44_StoredNoise_CanvasGrows",
+        template_filename="Scen_44_StoredNoise_CanvasGrows.fdl",
+        variants=[
+            SourceVariant(
+                letter="FLOAT_NOISE",
+                fdl_basename="test_squeeze_1_5_source",
+                input_dims=(4096.0, 3072.0),
+                context_label="Generated Context",
+                canvas_label="4096x3072",
+                test_name_suffix="storednoise_canvasgrows",
+            ),
+        ],
+        result_pattern="Scen44-RESULT-{variant}.fdl",
+        context_label="Generated Context",
+        canvas_label="4096x3072",
+        template_label="Template: fit width, even up",
+        framing_intent_id="squeeze_1_5_intent",
+        context_creator="ASC FDL Tools",
+        custom_template_path="EdgeCases/float_noise/Scen_44_StoredNoise_CanvasGrows",
+        custom_source_dir="EdgeCases/generated/source",
+        custom_results_dir="EdgeCases/float_noise/Scen_44_StoredNoise_CanvasGrows",
+    ),
 }
 
 

@@ -150,3 +150,16 @@ def test_scen_43_stored_noise_is_followed_literally():
 
     size, _ = _output_effective(_scenario("Scen_43_StoredNoise_LiteralCeil"))
     assert size == (1921, 2160)
+
+
+def test_scen_44_stored_noise_can_move_the_canvas():
+    """Scen_44 shows the problem on the canvas: a stored framing width of 3640.8888888888887 (3640 and 8/9 rounded
+    to a double, 1.9e-13 low) makes the exact fit scale put the height at 2430 plus 1.3e-13.  The effective height
+    is then 2431 and the even/up canvas height 2432, where the intended values are 2430 and 2430.
+    """
+    source = (FOLDER.parent / "generated" / "source" / "test_squeeze_1_5_source.fdl").read_text()
+    assert "3640.8888888888887" in source
+
+    result = _apply(_scenario("Scen_44_StoredNoise_CanvasGrows"))
+    assert (result.canvas.dimensions.width, result.canvas.dimensions.height) == (4320, 2432)
+    assert (result.canvas.effective_dimensions.width, result.canvas.effective_dimensions.height) == (4320, 2431)

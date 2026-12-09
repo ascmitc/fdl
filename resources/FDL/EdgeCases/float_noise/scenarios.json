@@ -111,5 +111,19 @@
     "framing_intent": "1",
     "result_fdl": "Scen43-RESULT-B_ChainedScen5B_4448x3096_1x.fdl",
     "note": "Shows the stored-value problem on purpose: the source is a published chained result that stores 212.9999999999998 and repeating decimals rounded to a double (e.g. 4265.814185814186). The pipeline follows the stored digits, so the effective width is 1921 where the intended value is 1920. The expected result is this literal output. Treating values within a tolerance of an integer as that integer is deferred to spec 2.1. Scen_37 is the same chain with exactly representable values."
+  },
+  {
+    "scenario": "Scen_44_StoredNoise_CanvasGrows",
+    "template": "Scen_44_StoredNoise_CanvasGrows.fdl",
+    "source_fdl": "test_squeeze_1_5_source.fdl",
+    "source_image": "test_squeeze_1_5_source.tiff",
+    "context": "Generated Context",
+    "canvas": "4096x3072",
+    "template_label": "Template: fit width, even up",
+    "framing_intent": "squeeze_1_5_intent",
+    "result_fdl": "Scen44-RESULT-test_squeeze_1_5_source.fdl",
+    "result_exr": "Scen44-RESULT-test_squeeze_1_5_source.001001.exr",
+    "source_dir": "EdgeCases/generated/source",
+    "note": "Shows the stored-value problem on the canvas on purpose: the source stores a framing width of 3640.8888888888887 (3640 and 8/9 rounded to a double, 1.9e-13 low). The exact fit scale makes the height 2430 plus 1.3e-13, so the effective height is 2431 and the even/up canvas height is 2432, where the intended values are 2430 and 2430. The expected result is this literal output. Treating values within a tolerance of an integer as that integer is deferred to spec 2.1."
   }
 ]
