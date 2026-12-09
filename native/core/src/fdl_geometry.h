@@ -71,6 +71,13 @@ fdl_geometry_t geometry_normalize_and_scale_ratio(
  * container: no layer may extend beyond it on either edge.  Hierarchy is
  * re-established post-shrink so protection/framing do not exceed effective.
  *
+ * Before rounding, the float canvas and effective width/height are snapped to
+ * the nearest integer when within constants::kIntegerNoiseTolerance (1e-7
+ * pixels) of it (canvas also to the nearest half-integer for round-to-nearest),
+ * so ULP-level scale noise such as 1920.0000000000002 does not ceil to 1921.
+ * Anchors, protection and framing dims are never snapped.  The public
+ * fdl_round* functions apply no tolerance.
+ *
  * @param geo       Input geometry (typically post-crop with float fields).
  * @param strategy  Rounding strategy (even + mode).
  * @return Geometry with canvas/effective rounded and anchors compensated.

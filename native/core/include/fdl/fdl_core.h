@@ -570,6 +570,19 @@ fdl_geometry_normalize_and_scale(fdl_geometry_t geo, double source_squeeze, doub
  * extend beyond it on either edge.  Hierarchy is re-established post-
  * shrink so protection/framing do not exceed effective.
  *
+ * Integer-noise absorption: before rounding, the float canvas and effective
+ * width/height are snapped to the nearest integer when they lie within an
+ * absolute 1e-7 pixels of it (for FDL_ROUNDING_MODE_ROUND the canvas is also
+ * snapped to the nearest half-integer when within 1e-7 of one; effective is
+ * ceil-ed, so only the integer lattice applies to it).  This absorbs ULP-level
+ * error from (value * num) / den scaling, so that a result that should be
+ * exactly 1920 but is computed as 1920.0000000000002 yields 1920, not 1921.
+ * Values farther than 1e-7 from such a point round exactly as plain spec
+ * rounding, and all later steps (deltas, ceil, clamps) use the snapped values.
+ * Anchors, protection and framing dimensions are never snapped.  This
+ * tolerance is applied only here: fdl_round, fdl_round_dimensions and
+ * fdl_round_point apply none and remain plain spec rounding.
+ *
  * @param geo       Geometry to round (typically post-crop with float fields).
  * @param strategy  Rounding strategy (even + mode).
  * @return Geometry with canvas/effective rounded and anchors compensated.
