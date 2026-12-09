@@ -34,6 +34,7 @@ add_executable(fdl_core_tests
   test_custom_attr.cpp
   test_thread_safety.cpp
   test_resolve_canvas.cpp
+  test_square_fit_axis.cpp
 )
 
 target_link_libraries(fdl_core_tests PRIVATE
