@@ -150,7 +150,8 @@ fdl_geometry_t geometry_normalize_and_scale_ratio(
     };
 }
 
-fdl_geometry_t geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy) {
+fdl_geometry_t geometry_round(
+    fdl_geometry_t geo, fdl_round_strategy_t strategy, fdl_dimensions_f64_t* snapped_canvas_out) {
     // Rounds integer-typed schema fields (canvas.dimensions,
     // canvas.effective_dimensions) and clamps every layer inside the rounded
     // canvas.  Inner dimensions (protection, framing) and all anchors remain
@@ -202,6 +203,9 @@ fdl_geometry_t geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy)
         absorb_integer_noise(geo.canvas_dims.width, snap_half_lattice),
         absorb_integer_noise(geo.canvas_dims.height, snap_half_lattice),
     };
+    if (snapped_canvas_out != nullptr) {
+        *snapped_canvas_out = float_canvas;
+    }
     fdl_dimensions_f64_t const float_eff = {
         absorb_integer_noise(geo.effective_dims.width, false),
         absorb_integer_noise(geo.effective_dims.height, false),

@@ -443,3 +443,141 @@ TEST_CASE("template pipeline: noisy scaled canvas rounds to the target width", "
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// _content_translation must use the same snapped pre-round canvas that
+// geometry_round used to shift the anchors, so the stored translation and the
+// anchors agree exactly.  With a left-anchored source framing decision at the
+// origin and no clamping, the anchor-implied translation IS the framing anchor.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+tc::TemplateCase noisy_width_case(double src_w, const char* even, const char* mode) {
+    tc::TemplateCase c;
+    c.src_w = src_w;
+    c.src_h = 1000.0;
+    c.squeeze = 1.3;
+    c.target_squeeze = 1.0;
+    c.fit_method = "width";
+    c.target_w = 1920.0;
+    c.target_h = 0.0;
+    c.h_align = "center";
+    c.v_align = "center";
+    c.even = even;
+    c.mode = mode;
+    return c;
+}
+
+} // namespace
+
+TEST_CASE("content_translation matches the anchors when the canvas is snapped", "[noise][template][translation]") {
+    struct Row {
+        double src_w;
+        const char* even;
+        const char* mode;
+    };
+    // Canvas computes to 1920.0000000000002 (1032) / 1919.9999999999998 (1008); the snap makes the
+    // canvas delta exactly 0, so the anchors do not move and neither may the translation.
+    const Row rows[] = {
+        {1032.0, "whole", "up"},
+        {1032.0, "even", "up"},
+        {1008.0, "whole", "down"},
+        {1008.0, "even", "down"},
+        {1032.0, "whole", "round"},
+        {1008.0, "even", "round"},
+    };
+    for (const auto& row : rows) {
+        SECTION(std::string(row.even) + "/" + row.mode + " from " + std::to_string(static_cast<int>(row.src_w))) {
+            auto r = tc::run_case(noisy_width_case(row.src_w, row.even, row.mode));
+            REQUIRE(r.scaled_bbox.width != 1920.0); // the noisy scale really occurs
+            REQUIRE(r.canvas.width == 1920);
+            // Exact equality: not within 1e-9.  The unsnapped delta would give about -2.3e-13 here.
+            REQUIRE(r.content_translation.x == r.framing_anchor.x);
+            // y is not compared: the height axis is not fitted, so its vertical alignment shift is
+            // clamped into the canvas in the anchor and is not anchor-implied.
+        }
+    }
+}
+
+// Height-driven fit of a squeezed source: the desqueezed width is src_w * squeeze * (target_h / src_h),
+// which lands a hair off an exact half for the rows below (scaled_bbox.width = n.5 + ~1 ULP).
+tc::TemplateCase height_fit_case(double src_w, double squeeze, double target_h, const char* even, const char* mode) {
+    tc::TemplateCase c;
+    c.src_w = src_w;
+    c.src_h = 1000.0;
+    c.squeeze = squeeze;
+    c.target_squeeze = 1.0;
+    c.fit_method = "height";
+    c.target_w = 0.0;
+    c.target_h = target_h;
+    c.h_align = "center";
+    c.v_align = "center";
+    c.even = even;
+    c.mode = mode;
+    return c;
+}
+
+TEST_CASE(
+    "content_translation matches the anchors when a snapped round-mode canvas sits on a half",
+    "[noise][template][translation][half]") {
+    struct Row {
+        double src_w;
+        double target_h;
+        double noisy_half;
+        double rounded; // half-even / whole
+    };
+    const Row rows[] = {
+        {905.0, 1000.0, 995.50000000000011, 996.0},
+        {910.0, 1500.0, 1501.5000000000002, 1502.0},
+    };
+    for (const auto& row : rows) {
+        SECTION(std::to_string(static_cast<int>(row.src_w))) {
+            auto r = tc::run_case(height_fit_case(row.src_w, 1.1, row.target_h, "whole", "round"));
+            // The pipeline really produces a canvas one ULP-ish above the half...
+            REQUIRE(r.scaled_bbox.width == row.noisy_half);
+            REQUIRE(r.canvas.width == static_cast<int64_t>(row.rounded));
+            // ...which round mode snaps onto the half, so the delta is exactly +0.5 and the shift
+            // exactly +0.25, in both the anchors and the stored translation.
+            REQUIRE(r.framing_anchor.x == 0.25);
+            REQUIRE(r.content_translation.x == 0.25);
+            REQUIRE(r.content_translation.y == r.framing_anchor.y);
+        }
+    }
+}
+
+TEST_CASE("content_translation is unchanged when the canvas carries no noise", "[template][translation]") {
+    // Controls: values that never involve the snap.  Expected numbers are exact binary fractions that
+    // do not depend on the fix, so they are identical before and after it.
+    SECTION("integer canvas") {
+        tc::TemplateCase c;
+        c.src_w = 1000.0;
+        c.src_h = 1000.0;
+        c.fit_method = "width";
+        c.target_w = 1920.0;
+        c.target_h = 0.0;
+        c.h_align = "center";
+        c.v_align = "center";
+        auto r = tc::run_case(c);
+        REQUIRE(r.canvas.width == 1920);
+        REQUIRE(r.content_translation.x == 0.0);
+        REQUIRE(r.content_translation.x == r.framing_anchor.x);
+        REQUIRE(r.content_translation.y == r.framing_anchor.y);
+    }
+    SECTION("exact half, round mode") {
+        // 1001 * 1.5 = 1501.5 exactly: half-even -> 1502, delta +0.5, shift +0.25.
+        auto r = tc::run_case(height_fit_case(1001.0, 1.5, 1000.0, "whole", "round"));
+        REQUIRE(r.scaled_bbox.width == 1501.5);
+        REQUIRE(r.canvas.width == 1502);
+        REQUIRE(r.content_translation.x == 0.25);
+        REQUIRE(r.framing_anchor.x == 0.25);
+    }
+    SECTION("fractional canvas, up mode") {
+        // 1001 * 1.25 = 1251.25 exactly: up -> 1252, delta +0.75, shift +0.375.
+        auto r = tc::run_case(height_fit_case(1001.0, 1.25, 1000.0, "whole", "up"));
+        REQUIRE(r.scaled_bbox.width == 1251.25);
+        REQUIRE(r.canvas.width == 1252);
+        REQUIRE(r.content_translation.x == 0.375);
+        REQUIRE(r.framing_anchor.x == 0.375);
+    }
+}

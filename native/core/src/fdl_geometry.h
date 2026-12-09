@@ -78,11 +78,18 @@ fdl_geometry_t geometry_normalize_and_scale_ratio(
  * Anchors, protection and framing dims are never snapped.  The public
  * fdl_round* functions apply no tolerance.
  *
- * @param geo       Input geometry (typically post-crop with float fields).
- * @param strategy  Rounding strategy (even + mode).
+ * @param geo                 Input geometry (typically post-crop with float fields).
+ * @param strategy            Rounding strategy (even + mode).
+ * @param snapped_canvas_out  Optional (may be null).  Receives the float canvas dimensions after the noise
+ *                            snap and before rounding, i.e. exactly the value the canvas delta (and so
+ *                            the anchor shift of delta/2) was measured from.  The template pipeline uses
+ *                            it to fold the same delta into _content_translation, so the stored
+ *                            translation and the anchors can never disagree by the snapped noise.
+ *                            Internal only: the public fdl_geometry_round passes null.
  * @return Geometry with canvas/effective rounded and anchors compensated.
  */
-fdl_geometry_t geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy);
+fdl_geometry_t geometry_round(
+    fdl_geometry_t geo, fdl_round_strategy_t strategy, fdl_dimensions_f64_t* snapped_canvas_out = nullptr);
 
 /**
  * @brief Apply offset to all anchors, clamping to canvas bounds.
