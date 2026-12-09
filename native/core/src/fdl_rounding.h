@@ -67,6 +67,49 @@ inline int64_t bankers_round(double value) {
     return safe_to_int64(rounded);
 }
 
+/**
+ * Snap a float that is within floating-point noise of a lattice point onto that lattice point.
+ *
+ * Formula, with tol = constants::kIntegerNoiseTolerance (1e-7, absolute, in pixels):
+ *   n = round(v)                      (nearest integer)
+ *   if |v - n| < tol                  -> n
+ *   if also_half_lattice:
+ *     h = floor(v) + 0.5              (the half-integer inside v's unit interval)
+ *     if |v - h| < tol                -> h
+ *   otherwise                         -> v unchanged
+ *
+ * Purpose: values produced by (x * num) / den are one or a few ULPs from the exact rational result.
+ * Snapping them before a discontinuous rounding step (ceil, floor, half-even) makes the step see the
+ * value the arithmetic was meant to produce, e.g. 1920.0000000000002 -> 1920 so ceil gives 1920, not
+ * 1921.  The tolerance is documented at kIntegerNoiseTolerance.  The FDL spec defines no tolerance, so
+ * this is NOT part of fdl_round and must only be applied by internal callers on values that are
+ * computed (not authored).
+ *
+ * @param v                 Value to snap.
+ * @param also_half_lattice Also snap to the nearest half-integer (n + 0.5).  Only useful ahead of
+ *                          round-to-nearest, whose decision boundary is the half; ceil/floor
+ *                          boundaries are integers.
+ * @return The lattice point if v is within tolerance of one, otherwise v.  Non-finite input is
+ *         returned unchanged.  The result is never negative zero.
+ */
+inline double absorb_integer_noise(double v, bool also_half_lattice) {
+    if (!std::isfinite(v)) {
+        return v;
+    }
+    double const nearest_int = std::round(v);
+    if (std::abs(v - nearest_int) < constants::kIntegerNoiseTolerance) {
+        // "+ 0.0" turns -0.0 (e.g. v = -1e-9) into +0.0 and leaves every other value alone.
+        return nearest_int + 0.0;
+    }
+    if (also_half_lattice) {
+        double const nearest_half = std::floor(v) + constants::kHalfway;
+        if (std::abs(v - nearest_half) < constants::kIntegerNoiseTolerance) {
+            return nearest_half;
+        }
+    }
+    return v;
+}
+
 } // namespace fdl::detail
 
 #endif // FDL_ROUNDING_INTERNAL_H

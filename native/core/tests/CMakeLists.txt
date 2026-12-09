@@ -35,6 +35,7 @@ add_executable(fdl_core_tests
   test_thread_safety.cpp
   test_resolve_canvas.cpp
   test_square_fit_axis.cpp
+  test_integer_noise.cpp
 )
 
 target_link_libraries(fdl_core_tests PRIVATE
@@ -44,9 +45,11 @@ target_link_libraries(fdl_core_tests PRIVATE
   Threads::Threads
 )
 
-# Include path for C++ RAII header (fdl.hpp)
+# Include path for C++ RAII header (fdl.hpp), and for the header-only internal
+# helpers (src/fdl_rounding.h) that test_integer_noise.cpp exercises directly.
 target_include_directories(fdl_core_tests PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../../bindings/cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src
 )
 
 target_compile_definitions(fdl_core_tests PRIVATE
