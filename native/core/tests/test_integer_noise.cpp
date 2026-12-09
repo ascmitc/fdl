@@ -478,21 +478,25 @@ TEST_CASE("content_translation matches the anchors when the canvas is snapped", 
         double src_w;
         const char* even;
         const char* mode;
+        double noisy_target;
     };
     // Canvas computes to 1920.0000000000002 (1032) / 1919.9999999999998 (1008); the snap makes the
     // canvas delta exactly 0, so the anchors do not move and neither may the translation.
     const Row rows[] = {
-        {1032.0, "whole", "up"},
-        {1032.0, "even", "up"},
-        {1008.0, "whole", "down"},
-        {1008.0, "even", "down"},
-        {1032.0, "whole", "round"},
-        {1008.0, "even", "round"},
+        {1032.0, "whole", "up", 1920.0000000000002},
+        {1032.0, "even", "up", 1920.0000000000002},
+        {1008.0, "whole", "down", 1919.9999999999998},
+        {1008.0, "even", "down", 1919.9999999999998},
+        {1032.0, "whole", "round", 1920.0000000000002},
+        {1008.0, "even", "round", 1919.9999999999998},
     };
     for (const auto& row : rows) {
         SECTION(std::string(row.even) + "/" + row.mode + " from " + std::to_string(static_cast<int>(row.src_w))) {
             auto r = tc::run_case(noisy_width_case(row.src_w, row.even, row.mode));
-            REQUIRE(r.scaled_bbox.width != 1920.0); // the noisy scale really occurs
+            // On most builds the pipeline produces the noisy value; with extended-precision
+            // intermediates (x87) the noise may not appear at all.  Either way the integer and
+            // translation outputs below must still land on the intended values.
+            REQUIRE((r.scaled_bbox.width == row.noisy_target || r.scaled_bbox.width == 1920.0));
             REQUIRE(r.canvas.width == 1920);
             // Exact equality: not within 1e-9.  The unsnapped delta would give about -2.3e-13 here.
             REQUIRE(r.content_translation.x == r.framing_anchor.x);
@@ -536,8 +540,10 @@ TEST_CASE(
     for (const auto& row : rows) {
         SECTION(std::to_string(static_cast<int>(row.src_w))) {
             auto r = tc::run_case(height_fit_case(row.src_w, 1.1, row.target_h, "whole", "round"));
-            // The pipeline really produces a canvas one ULP-ish above the half...
-            REQUIRE(r.scaled_bbox.width == row.noisy_half);
+            // On most builds the pipeline produces a canvas one ULP-ish above the half; with
+            // extended-precision intermediates (x87) it may land exactly on the half instead.
+            // Either way, the integer and translation outputs below must still be correct.
+            REQUIRE((r.scaled_bbox.width == row.noisy_half || r.scaled_bbox.width == row.rounded - 0.5));
             REQUIRE(r.canvas.width == static_cast<int64_t>(row.rounded));
             // ...which round mode snaps onto the half, so the delta is exactly +0.5 and the shift
             // exactly +0.25, in both the anchors and the stored translation.
