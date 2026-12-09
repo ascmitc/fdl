@@ -1,0 +1,31 @@
+{
+  "uuid": "7c0f3a52-5b1e-4d0a-9a77-3f7d2c8e4b19",
+  "version": {
+    "major": 2,
+    "minor": 0
+  },
+  "fdl_creator": "ASC FDL Tools",
+  "canvas_templates": [
+    {
+      "label": "Template: round down, canvas and framing",
+      "id": "floor_noise_canvas_framing",
+      "target_dimensions": {
+        "width": 3840,
+        "height": 2160
+      },
+      "target_anamorphic_squeeze": 1.0,
+      "fit_source": "framing_decision.protection_dimensions",
+      "fit_method": "fit_all",
+      "alignment_method_vertical": "center",
+      "alignment_method_horizontal": "center",
+      "maximum_dimensions": {
+        "width": 3840,
+        "height": 2160
+      },
+      "round": {
+        "even": "whole",
+        "mode": "down"
+      }
+    }
+  ]
+}

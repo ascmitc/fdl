@@ -1,0 +1,32 @@
+{
+  "uuid": "3E9F94EF-A910-470D-8EC4-B14E551AC637",
+  "version": {
+    "major": 2,
+    "minor": 0
+  },
+  "fdl_creator": "Content Hub",
+  "canvas_templates": [
+    {
+      "label": "VFX Pull - Custom",
+      "id": "VX220337",
+      "target_dimensions": {
+        "width": 0,
+        "height": 2000
+      },
+      "target_anamorphic_squeeze": 1,
+      "fit_source": "framing_decision.dimensions",
+      "fit_method": "fill",
+      "alignment_method_vertical": "center",
+      "alignment_method_horizontal": "left",
+      "maximum_dimensions": {
+        "width": 2000,
+        "height": 2000
+      },
+      "pad_to_maximum": true,
+      "round": {
+        "even": "whole",
+        "mode": "round"
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "uuid": "3b9d1e64-8a52-4c07-b1f3-6e2a9c58d0a4",
+  "version": {
+    "major": 2,
+    "minor": 0
+  },
+  "fdl_creator": "ASC FDL Tools",
+  "canvas_templates": [
+    {
+      "label": "Template: fit width, even up",
+      "id": "stored_noise_canvas_grows",
+      "target_dimensions": {
+        "width": 4320,
+        "height": 2160
+      },
+      "target_anamorphic_squeeze": 1.0,
+      "fit_source": "framing_decision.dimensions",
+      "fit_method": "width",
+      "alignment_method_vertical": "center",
+      "alignment_method_horizontal": "center",
+      "round": {
+        "even": "even",
+        "mode": "up"
+      }
+    }
+  ]
+}
