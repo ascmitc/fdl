@@ -23,6 +23,7 @@ struct TemplateCase {
     double src_w = 1000.0;
     double src_h = 1000.0;
     double squeeze = 1.0;
+    double target_squeeze = -1.0; // < 0: same as squeeze
     double target_w = 0.0;
     double target_h = 0.0;
     const char* fit_method = "fill";
@@ -41,6 +42,7 @@ struct TemplateResult {
     fdl_dimensions_f64_t scaled_bbox = {};
     fdl_point_f64_t content_translation = {};
     fdl_dimensions_i64_t canvas = {};
+    fdl_dimensions_i64_t effective = {};
     fdl_dimensions_f64_t framing_dims = {};
     fdl_point_f64_t framing_anchor = {};
 };
@@ -94,7 +96,7 @@ inline TemplateResult run_case(const TemplateCase& c) {
     t.insert_or_assign("id", "CT_AXIS");
     t.insert_or_assign("label", "Axis");
     t.insert_or_assign("target_dimensions", dims_json(c.target_w, c.target_h));
-    t.insert_or_assign("target_anamorphic_squeeze", c.squeeze);
+    t.insert_or_assign("target_anamorphic_squeeze", c.target_squeeze < 0.0 ? c.squeeze : c.target_squeeze);
     t.insert_or_assign("fit_source", "framing_decision.dimensions");
     t.insert_or_assign("fit_method", c.fit_method);
     t.insert_or_assign("alignment_method_horizontal", c.h_align);
@@ -137,6 +139,7 @@ inline TemplateResult run_case(const TemplateCase& c) {
     REQUIRE(
         fdl_canvas_get_custom_attr_point_f64(out_canvas, FDL_ATTR_CONTENT_TRANSLATION, &out.content_translation) == 0);
     out.canvas = fdl_canvas_get_dimensions(out_canvas);
+    out.effective = fdl_canvas_get_effective_dimensions(out_canvas);
     auto* out_fd = fdl_canvas_framing_decision_at(out_canvas, 0);
     REQUIRE(out_fd != nullptr);
     out.framing_dims = fdl_framing_decision_get_dimensions(out_fd);
