@@ -432,10 +432,12 @@ TEST_CASE("template pipeline: noisy scaled canvas rounds to the target width", "
             c.mode = row.mode;
             auto r = tc::run_case(c);
 
-            // The pipeline really does produce the noisy value...
-            REQUIRE(r.scaled_bbox.width == row.noisy_target);
-            REQUIRE(r.scaled_bbox.width != 1920.0);
-            // ...and the integer-typed outputs land on the intended 1920.
+            // On most builds the pipeline produces the noisy value; with
+            // extended-precision intermediates (x87) the noise may not appear
+            // at all.  Either way the scaled width must be the noisy value or
+            // the exact one, and the integer-typed outputs must land on the
+            // intended 1920.
+            REQUIRE((r.scaled_bbox.width == row.noisy_target || r.scaled_bbox.width == 1920.0));
             REQUIRE(r.canvas.width == 1920);
             REQUIRE(r.effective.width == 1920);
             REQUIRE(tc::near(r.framing_dims.width, 1920.0));
