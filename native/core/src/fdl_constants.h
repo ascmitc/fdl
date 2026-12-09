@@ -60,10 +60,10 @@ constexpr int64_t kEvenRoundingAdjustment = 1; /**< Step for adjusting even-roun
  * wrong neighbour: ceil(1920.0000000000002) = 1921, i.e. one spurious pixel.
  *
  * Why 1e-7: it is far above double rounding noise at video dimensions (the ULP of a double near 1e5 is
- * about 1.5e-11) and far below any fractional pixel an author would intend.  In the sweep run by the
- * author of the originating pull request, every tolerance from 1e-11 to 1e-6 gave identical results,
- * while tolerances of 1e-13 and below reintroduced 18 regressions.  1e-7 lies inside that plateau, one
- * decade below its upper end.
+ * about 1.5e-11, and scaling-induced noise is typically only a few ULPs) and far below any fractional
+ * pixel an author would intend (a value meant to be fractional would need an implausibly large rational
+ * denominator, around 1e7, to fall this close to an integer by chance). 1e-7 sits comfortably inside the
+ * gap between those two scales, well clear of either edge.
  *
  * The FDL specification defines no tolerance for this; the value is an implementation choice and is
  * deliberately NOT applied by the public fdl_round / fdl_round_dimensions / fdl_round_point, which
