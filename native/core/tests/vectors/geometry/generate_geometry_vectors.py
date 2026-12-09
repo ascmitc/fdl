@@ -272,11 +272,24 @@ def _round_scalar(value: float, even: str, mode: str) -> int:
     return fdl_round(value, even=even, mode=mode)
 
 
+SNAP_TOLERANCE = 1e-7  # kSnapTolerance in fdl_constants.h
+SNAP_GRID = 0.5  # kSnapGrid: whole and half pixels
+
+
+def _snap(value: float) -> float:
+    """Nearest whole or half pixel if within SNAP_TOLERANCE of it, else the value (C++ snap_to_grid)."""
+    import math
+
+    nearest = math.floor(value / SNAP_GRID + SNAP_GRID) * SNAP_GRID
+    return nearest if abs(value - nearest) <= SNAP_TOLERANCE else value
+
+
 def _round_like_cpp(g: Geometry, even: str, mode: str) -> Geometry:
     import math
 
-    float_canvas_w, float_canvas_h = g.canvas_dims.width, g.canvas_dims.height
-    float_eff_w, float_eff_h = g.effective_dims.width, g.effective_dims.height
+    # The canvas round and the effective ceil are taken on values snapped to a near whole or half pixel.
+    float_canvas_w, float_canvas_h = _snap(g.canvas_dims.width), _snap(g.canvas_dims.height)
+    float_eff_w, float_eff_h = _snap(g.effective_dims.width), _snap(g.effective_dims.height)
 
     # 1) Round canvas per strategy.
     new_canvas = dims(

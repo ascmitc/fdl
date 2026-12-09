@@ -149,6 +149,21 @@ fdl_geometry_t geometry_normalize_and_scale_ratio(
     };
 }
 
+namespace {
+
+/// The nearest whole or half pixel if @p value is within kSnapTolerance of it, otherwise @p value unchanged.
+double snap_to_grid(double value) {
+    double const nearest =
+        std::floor((value / fdl::constants::kSnapGrid) + fdl::constants::kSnapGrid) * fdl::constants::kSnapGrid;
+    return std::fabs(value - nearest) <= fdl::constants::kSnapTolerance ? nearest : value;
+}
+
+fdl_dimensions_f64_t snap_to_grid(fdl_dimensions_f64_t dims) {
+    return {snap_to_grid(dims.width), snap_to_grid(dims.height)};
+}
+
+} // namespace
+
 fdl_geometry_t geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy) {
     // Rounds integer-typed schema fields (canvas.dimensions,
     // canvas.effective_dimensions) and clamps every layer inside the rounded
@@ -184,8 +199,11 @@ fdl_geometry_t geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy)
     //      = min(float_dim, canvas - anchor).  Float, no rounding.
     //   6. Re-establish hierarchy: clamp protection / framing down to
     //      effective only when they exceed it (preserves 0 = "unset").
-    fdl_dimensions_f64_t const float_canvas = geo.canvas_dims;
-    fdl_dimensions_f64_t const float_eff = geo.effective_dims;
+    // The two integer decisions below (round the canvas, ceil the effective dimensions) are taken on values snapped to
+    // a near whole or half pixel, so representation noise in stored values cannot flip them.  Everything else keeps its
+    // exact float value.
+    fdl_dimensions_f64_t const float_canvas = snap_to_grid(geo.canvas_dims);
+    fdl_dimensions_f64_t const float_eff = snap_to_grid(geo.effective_dims);
 
     // 1) Round canvas per strategy.
     geo.canvas_dims = fdl_round_dimensions(float_canvas, strategy.even, strategy.mode);

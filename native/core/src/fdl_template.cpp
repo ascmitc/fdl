@@ -558,7 +558,7 @@ fdl_template_result_t apply_canvas_template(
         // fit_all/fill: calculate_scale_ratio() already picked the driving
         // axis above; read it back from its result instead of redoing the
         // w_ratio/h_ratio comparison.
-        width_drives_scale = (scale_ratio.denominator == fit_norm.width);
+        width_drives_scale = scale_ratio.width_drives;
         break;
     }
     // The 0-sentinel substitution above is skipped when the axis instead

@@ -120,6 +120,63 @@ TEST_CASE("Geometry round matches Python golden vectors", "[geometry][round]") {
     }
 }
 
+namespace {
+
+/// A geometry whose canvas and effective dimensions are @p w x @p h, with unset inner layers.
+fdl_geometry_t snap_geometry_of(double w, double h) {
+    fdl_geometry_t geo = {};
+    geo.canvas_dims = {w, h};
+    geo.effective_dims = {w, h};
+    return geo;
+}
+
+} // namespace
+
+TEST_CASE("Geometry round snaps near whole and half pixels before the integer decisions", "[geometry][round][snap]") {
+    fdl_round_strategy_t const whole_up = {FDL_ROUNDING_EVEN_WHOLE, FDL_ROUNDING_MODE_UP};
+    fdl_round_strategy_t const even_up = {FDL_ROUNDING_EVEN_EVEN, FDL_ROUNDING_MODE_UP};
+    fdl_round_strategy_t const whole_round = {FDL_ROUNDING_EVEN_WHOLE, FDL_ROUNDING_MODE_ROUND};
+
+    SECTION("noise above a whole pixel does not round up or ceil to the next pixel") {
+        auto const r = fdl_geometry_round(snap_geometry_of(1920.0000000000002, 1080.0000000000002), whole_up);
+        REQUIRE(r.canvas_dims.width == 1920.0);
+        REQUIRE(r.canvas_dims.height == 1080.0);
+        REQUIRE(r.effective_dims.width == 1920.0);
+        REQUIRE(r.effective_dims.height == 1080.0);
+    }
+    SECTION("noise below a whole pixel gives the same result") {
+        auto const r = fdl_geometry_round(snap_geometry_of(1919.9999999999998, 1079.9999999999998), whole_up);
+        REQUIRE(r.canvas_dims.width == 1920.0);
+        REQUIRE(r.effective_dims.height == 1080.0);
+    }
+    SECTION("even rounding is not pushed to the next even number by noise") {
+        auto const r = fdl_geometry_round(snap_geometry_of(4320.0000000000002, 2430.0000000000005), even_up);
+        REQUIRE(r.canvas_dims.width == 4320.0);
+        REQUIRE(r.canvas_dims.height == 2430.0);
+    }
+    SECTION("noise around a half pixel keeps the half-to-even tie rule") {
+        REQUIRE(
+            fdl_geometry_round(snap_geometry_of(562.5000000000001, 563.4999999999999), whole_round).canvas_dims.width ==
+            562.0);
+        REQUIRE(
+            fdl_geometry_round(snap_geometry_of(562.5000000000001, 563.4999999999999), whole_round)
+                .canvas_dims.height == 564.0);
+    }
+    SECTION("values outside the tolerance are not snapped") {
+        auto const r = fdl_geometry_round(snap_geometry_of(1920.0000002, 1080.0), whole_up);
+        REQUIRE(r.canvas_dims.width == 1921.0);
+        REQUIRE(r.effective_dims.width == 1921.0);
+    }
+    SECTION("exact values and zero are unchanged") {
+        auto const r = fdl_geometry_round(snap_geometry_of(1920.0, 0.0), whole_up);
+        REQUIRE(r.canvas_dims.width == 1920.0);
+        REQUIRE(r.canvas_dims.height == 0.0);
+    }
+    SECTION("fdl_round itself does not snap") {
+        REQUIRE(fdl_round(3840.0000000000005, FDL_ROUNDING_EVEN_WHOLE, FDL_ROUNDING_MODE_UP) == 3841);
+    }
+}
+
 TEST_CASE("Geometry apply_offset matches Python golden vectors", "[geometry][offset]") {
     auto root = load_vectors();
     const auto& vectors = root["apply_offset"];

@@ -1,0 +1,130 @@
+{
+  "uuid": "00000000-0000-0000-0000-000000000000", 
+  "version": {
+    "major": 2, 
+    "minor": 0
+  }, 
+  "fdl_creator": "ASC FDL Tools", 
+  "default_framing_intent": "1", 
+  "framing_intents": [
+    {
+      "label": "", 
+      "id": "1", 
+      "aspect_ratio": {
+        "width": 3072, 
+        "height": 1307
+      }, 
+      "protection": 0.09975619666800001
+    }
+  ], 
+  "contexts": [
+    {
+      "label": "Bankers Half - URSA 12K 0.75x", 
+      "context_creator": "ASC FDL Tools", 
+      "canvases": [
+        {
+          "label": "12K 16:9", 
+          "id": "1", 
+          "source_canvas_id": "1", 
+          "dimensions": {
+            "width": 12288, 
+            "height": 6912
+          }, 
+          "anamorphic_squeeze": 1.65, 
+          "framing_decisions": [
+            {
+              "label": "", 
+              "id": "1-1", 
+              "framing_intent_id": "1", 
+              "dimensions": {
+                "width": 8862.0, 
+                "height": 6222.0
+              }, 
+              "anchor_point": {
+                "x": 1713.0, 
+                "y": 345.0
+              }, 
+              "protection_dimensions": {
+                "width": 9844.0, 
+                "height": 6912.0
+              }, 
+              "protection_anchor_point": {
+                "x": 1222.0, 
+                "y": 0.0
+              }
+            }
+          ]
+        }, 
+        {
+          "label": "Bankers Half - URSA 12K 0.75x: Blackmagic Design URSA Cine 12K LF 12K 16:9", 
+          "id": "123456781234567812345678123456", 
+          "source_canvas_id": "1", 
+          "dimensions": {
+            "width": 2200, 
+            "height": 562
+          }, 
+          "effective_dimensions": {
+            "width": 2200, 
+            "height": 562
+          }, 
+          "effective_anchor_point": {
+            "x": 0.0, 
+            "y": 0.0
+          }, 
+          "anamorphic_squeeze": 0.75, 
+          "framing_decisions": [
+            {
+              "label": "", 
+              "id": "123456781234567812345678123456-1", 
+              "framing_intent_id": "1", 
+              "dimensions": {
+                "width": 1586.62109375, 
+                "height": 506.34765625
+              }, 
+              "anchor_point": {
+                "x": 306.689453125, 
+                "y": 27.826171875
+              }, 
+              "protection_dimensions": {
+                "width": 1762.4348958333333, 
+                "height": 562.0
+              }, 
+              "protection_anchor_point": {
+                "x": 218.78255208333334, 
+                "y": 0.0
+              }
+            }
+          ], 
+          "_scale_factor": 0.08138020833333333, 
+          "_content_translation": {
+            "x": 0.0, 
+            "y": -0.25
+          }, 
+          "_scaled_bounding_box": {
+            "width": 2200.0, 
+            "height": 562.5
+          }
+        }
+      ]
+    }
+  ], 
+  "canvas_templates": [
+    {
+      "label": "Bankers Half - URSA 12K 0.75x", 
+      "id": "RD004662", 
+      "target_dimensions": {
+        "width": 2200, 
+        "height": 2160
+      }, 
+      "target_anamorphic_squeeze": 0.75, 
+      "fit_source": "canvas.dimensions", 
+      "fit_method": "fit_all", 
+      "alignment_method_vertical": "center", 
+      "alignment_method_horizontal": "center", 
+      "round": {
+        "even": "whole", 
+        "mode": "round"
+      }
+    }
+  ]
+}

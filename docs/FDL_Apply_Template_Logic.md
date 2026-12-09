@@ -218,6 +218,35 @@ produced by step 9b.
 
 ---
 
+## Integer decisions and floating-point noise
+
+Stored values are IEEE 754 doubles, and some cannot be written exactly: 1.65, or 10/11 stored as 0.9090909090909091.
+A value that should be a whole number can therefore arrive a hair off (1920.0000000000002, 212.9999999999998), and a
+`ceil` or a `round` taken on it lands one pixel away from the intended result. Chained FDLs make this permanent: an
+anchor or dimension written by an earlier step carries the noise into the next one.
+
+The reference implementation takes its two integer decisions on a snapped value. Before the canvas is rounded and
+before the effective dimensions are `ceil`'d (step 9b), each of the canvas and effective dimensions is replaced by the
+nearest whole or half pixel if it is within **1e-7 pixel** of it:
+
+```
+snap(v) = nearest(v) if |v - nearest(v)| <= 1e-7 else v      (nearest = multiple of 0.5)
+```
+
+Half pixels are included because rounding "half to even" is decided exactly on x.5. Nothing else is modified: every
+written float (anchors, protection and framing dimensions, `_content_translation`, `_scale_factor`) keeps its computed
+value, and `fdl_round` (used directly by callers and by framing-from-intent) is plain spec rounding with no tolerance.
+
+> **Open point for spec 2.1 / the implementation guide.** The specification does not define this tolerance. The
+> value (1e-7 pixel, far above double noise at pixel scale and far below any real fraction) and where it applies (the
+> two integer decisions only) are the reference implementation's choice, to be agreed so that all implementations
+> give the same integers. `Scen_43` and `Scen_44` in `resources/FDL/EdgeCases/float_noise` are source FDLs whose stored
+> values carry this noise (`212.9999999999998`, a framing width of `3640.8888888888887`); they give the intended
+> effective dimensions (1920) and canvas (4320x2430) where an unsnapped implementation gives 1921 and 4320x2432.
+> `Scen_37` is the same chain as `Scen_43` with exactly representable values.
+
+---
+
 ### Step 6 -- Determine Output Size (per axis)
 
 **C API**: `fdl_output_size_for_axis()`

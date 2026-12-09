@@ -29,6 +29,16 @@ constexpr double kAlignEnd = 1.0;    /**< Right or bottom alignment factor. */
 /** Divisor for centering content (span / 2 = center offset). */
 constexpr double kCenterDivisor = 2.0;
 
+/**
+ * Pixel tolerance for the integer decisions at the end of template application.  A canvas or effective dimension
+ * within this distance of a whole or half pixel is treated as that value before it is rounded or ceil'd, so that
+ * floating-point representation noise (1920.0000000000002, 212.9999999999998, 562.5000000000001) cannot flip the
+ * decision.  Half pixels are included because rounding "half to even" is decided exactly on x.5.
+ * Not defined by the FDL specification; see docs/FDL_Apply_Template_Logic.md.
+ */
+constexpr double kSnapTolerance = 1e-7;
+constexpr double kSnapGrid = 0.5; /**< Spacing of the values the snap pulls towards (whole and half pixels). */
+
 /** @name Identity / default values
  *  @{ */
 constexpr double kIdentitySqueeze = 1.0;     /**< No anamorphic distortion (1:1 squeeze). */

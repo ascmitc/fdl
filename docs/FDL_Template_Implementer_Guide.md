@@ -859,6 +859,17 @@ Note: Phase 5 no longer rounds, so values here are floats.  The FIT detection
 is still exact because it relies on variable identity in the assignment, not on
 values happening to land on integers.
 
+### 5.7 Floating-Point Noise at the Integer Decisions
+
+A stored value that should be whole can arrive slightly off (1920.0000000000002, 212.9999999999998), and a `ceil` or a
+`round` taken on it is then one pixel off, so the canvas can grow by a rounding step and the effective dimensions by 1.
+The reference implementation snaps the canvas and effective dimensions to the nearest whole or half pixel when they are
+within 1e-7 pixel of it, immediately before the canvas is rounded and the effective dimensions are `ceil`'d (Phase 9b),
+and does not modify any other value.  Half pixels are included so that half-to-even rounding is decided on x.5.
+
+The tolerance is not defined by the spec and is deferred to a future revision (2.1); an implementation that does not
+snap can differ from the reference by one pixel on such inputs.  `Scen_43` and `Scen_44` are examples.
+
 ---
 
 ## 6. Output Generation

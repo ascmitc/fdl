@@ -1,0 +1,122 @@
+{
+  "uuid": "00000000-0000-0000-0000-000000000000", 
+  "version": {
+    "major": 2, 
+    "minor": 0
+  }, 
+  "fdl_creator": "ASC FDL Tools", 
+  "default_framing_intent": "squeeze_1_5_intent", 
+  "framing_intents": [
+    {
+      "label": "16:9 Framing", 
+      "id": "squeeze_1_5_intent", 
+      "aspect_ratio": {
+        "width": 16, 
+        "height": 9
+      }, 
+      "protection": 0.1
+    }
+  ], 
+  "contexts": [
+    {
+      "label": "Template: fit width, even up", 
+      "context_creator": "ASC FDL Tools", 
+      "canvases": [
+        {
+          "label": "4096x3072", 
+          "id": "squeeze_1_5_canvas", 
+          "source_canvas_id": "squeeze_1_5_canvas", 
+          "dimensions": {
+            "width": 4096, 
+            "height": 3072
+          }, 
+          "anamorphic_squeeze": 1.5, 
+          "framing_decisions": [
+            {
+              "label": "16:9 framing", 
+              "id": "squeeze_1_5_canvas-squeeze_1_5_intent", 
+              "framing_intent_id": "squeeze_1_5_intent", 
+              "dimensions": {
+                "width": 3640.8888888888887, 
+                "height": 3072.0
+              }, 
+              "anchor_point": {
+                "x": 227.55555555555566, 
+                "y": 0.0
+              }, 
+              "protection_dimensions": {
+                "width": 4045.432098765432, 
+                "height": 3072.0
+              }, 
+              "protection_anchor_point": {
+                "x": 25.283950617284063, 
+                "y": 0.0
+              }
+            }
+          ]
+        }, 
+        {
+          "label": "Template: fit width, even up: Generated Context 4096x3072", 
+          "id": "123456781234567812345678123456", 
+          "source_canvas_id": "squeeze_1_5_canvas", 
+          "dimensions": {
+            "width": 4320, 
+            "height": 2430
+          }, 
+          "effective_dimensions": {
+            "width": 4320, 
+            "height": 2430
+          }, 
+          "effective_anchor_point": {
+            "x": 0.0, 
+            "y": 0.0
+          }, 
+          "anamorphic_squeeze": 1.0, 
+          "framing_decisions": [
+            {
+              "label": "", 
+              "id": "123456781234567812345678123456-squeeze_1_5_intent", 
+              "framing_intent_id": "squeeze_1_5_intent", 
+              "dimensions": {
+                "width": 4320.0, 
+                "height": 2430.0
+              }, 
+              "anchor_point": {
+                "x": 0.0, 
+                "y": 0.0
+              }
+            }
+          ], 
+          "_scale_factor": 0.791015625, 
+          "_content_translation": {
+            "x": 0.0, 
+            "y": 0.0
+          }, 
+          "_scaled_bounding_box": {
+            "width": 4320.0, 
+            "height": 2430.0
+          }
+        }
+      ]
+    }
+  ], 
+  "canvas_templates": [
+    {
+      "label": "Template: fit width, even up", 
+      "id": "stored_noise_canvas_grows", 
+      "target_dimensions": {
+        "width": 4320, 
+        "height": 2160
+      }, 
+      "target_anamorphic_squeeze": 1.0, 
+      "fit_source": "framing_decision.dimensions", 
+      "fit_method": "width", 
+      "alignment_method_vertical": "center", 
+      "alignment_method_horizontal": "center", 
+      "round": {
+        "even": "even", 
+        "mode": "up"
+      }
+    }
+  ]
+}
