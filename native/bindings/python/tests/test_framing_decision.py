@@ -149,3 +149,37 @@ def test_adjust_protection_anchor_point(h_method, v_method, expected):
 
     framing_decision.adjust_protection_anchor_point(canvas=canvas, h_method=h_method, v_method=v_method)
     assert framing_decision.protection_anchor_point == PointFloat(**expected)
+
+
+@pytest.mark.parametrize(
+    ("eff_anchor", "aspect", "protection", "expected_anchor", "expected_dims", "expected_prot"),
+    [
+        # Effective area at the origin: the canvas-centred framing would overflow it, so it is shifted back inside.
+        ((0, 0), (16, 9), 0.0, (256, 0), (3840, 2160), None),
+        # Effective area centred in the canvas: the canvas-centred position already fits and is unchanged.
+        ((176, 468), (16, 9), 0.0, (304, 468), (3840, 2160), None),
+        # With protection the protection rectangle is placed inside and the framing keeps its offset within it.
+        ((0, 0), (239, 100), 0.1, (204, 531), (3688, 1544), (0, 446, 4096, 1714)),
+        ((352, 936), (239, 100), 0.1, (556, 1021), (3688, 1544), (352, 936, 4096, 1714)),
+    ],
+)
+def test_populate_from_intent_keeps_framing_inside_effective_area(
+    eff_anchor, aspect, protection, expected_anchor, expected_dims, expected_prot
+):
+    """Dimensions come from the intent and never change; only the position is corrected, and only on overflow."""
+    from fdl import RoundStrategy
+    from fdl.framing_intent import FramingIntent
+
+    canvas = Canvas(id="c", source_canvas_id="c", dimensions=DimensionsInt(width=4448, height=3096))
+    canvas.set_effective(DimensionsInt(width=4096, height=2160), PointFloat(x=eff_anchor[0], y=eff_anchor[1]))
+    intent = FramingIntent(id="i", aspect_ratio=DimensionsInt(width=aspect[0], height=aspect[1]), protection=protection)
+
+    fd = FramingDecision.from_framing_intent(canvas, intent, RoundStrategy(even="even", mode="up"))
+
+    assert (fd.dimensions.width, fd.dimensions.height) == expected_dims
+    assert (fd.anchor_point.x, fd.anchor_point.y) == expected_anchor
+    if expected_prot is None:
+        assert fd.protection_dimensions is None
+    else:
+        pa, pd = fd.protection_anchor_point, fd.protection_dimensions
+        assert (pa.x, pa.y, pd.width, pd.height) == expected_prot
