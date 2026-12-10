@@ -19,6 +19,7 @@ var searchData=
   ['fdl_5frect_5ft_16',['fdl_rect_t',['../structfdl__rect__t.html',1,'']]],
   ['fdl_5fresolve_5fcanvas_5fresult_5ft_17',['fdl_resolve_canvas_result_t',['../structfdl__resolve__canvas__result__t.html',1,'']]],
   ['fdl_5fround_5fstrategy_5ft_18',['fdl_round_strategy_t',['../structfdl__round__strategy__t.html',1,'']]],
-  ['fdl_5ftemplate_5fresult_5ft_19',['fdl_template_result_t',['../structfdl__template__result__t.html',1,'']]],
-  ['fdl_5fvalidation_5fresult_20',['fdl_validation_result',['../structfdl__validation__result.html',1,'']]]
+  ['fdl_5fspec_5fversion_5ft_19',['fdl_spec_version_t',['../structfdl__spec__version__t.html',1,'']]],
+  ['fdl_5ftemplate_5fresult_5ft_20',['fdl_template_result_t',['../structfdl__template__result__t.html',1,'']]],
+  ['fdl_5fvalidation_5fresult_21',['fdl_validation_result',['../structfdl__validation__result.html',1,'']]]
 ];
