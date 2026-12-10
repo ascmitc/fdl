@@ -867,6 +867,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write # npm trusted publishing (OIDC) — no NPM_TOKEN secret
 
     steps:
       - name: Checkout code
@@ -875,8 +876,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
+
+      # Trusted publishing needs npm >= 11.5.1.
+      - name: Upgrade npm
+        run: npm install -g npm@latest
 
       - name: Download macOS (ARM64) addon
         uses: actions/download-artifact@v4
@@ -930,11 +935,19 @@ jobs:
         run: npm version "${{ github.ref_name }}" --no-git-tag-version --allow-same-version
         working-directory: native/bindings/node
 
+      # Authenticates via OIDC trusted publishing (configured on npmjs.com for
+      # ascmitc/fdl, main.yml). Do NOT set NODE_AUTH_TOKEN: a token overrides OIDC.
+      # Pre-releases must not take the default `latest` dist-tag.
       - name: Publish to npm
-        run: npm publish --access public
+        run: |
+          case "${GITHUB_REF_NAME}" in
+            *-rc*)  NPM_TAG=rc ;;
+            *-*)    NPM_TAG=next ;;
+            *)      NPM_TAG=latest ;;
+          esac
+          echo "Publishing with dist-tag: ${NPM_TAG}"
+          npm publish --access public --tag "${NPM_TAG}"
         working-directory: native/bindings/node
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   # ---------------------------------------------------------------------------
   # Publish Python packages to PyPI (tag pushes only)
