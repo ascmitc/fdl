@@ -9,3 +9,7 @@
 fdl_abi_version_t fdl_abi_version(void) {
     return {FDL_ABI_VERSION_MAJOR, FDL_ABI_VERSION_MINOR, FDL_ABI_VERSION_PATCH};
 }
+
+fdl_spec_version_t fdl_spec_version(void) {
+    return {FDL_SPEC_VERSION_MAJOR, FDL_SPEC_VERSION_MINOR};
+}

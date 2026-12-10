@@ -140,6 +140,25 @@ fdl_abi_version_t v = fdl_abi_version();
 // v.patch -- bug fixes
 ```
 
+## Spec Versioning
+
+The FDL specification version the library implements (major.minor only) is
+available at compile time and at runtime:
+
+```c
+// Compile time
+#if FDL_SPEC_VERSION_MAJOR != 2
+#error "Unsupported FDL spec"
+#endif
+
+// Runtime
+fdl_spec_version_t s = fdl_spec_version();  // s.major, s.minor
+```
+
+Bindings: `fdl.spec_version()` (Python, returns `(major, minor)`),
+`specVersion()` (Node/WASM, returns `{ major, minor }`), `fdl::spec_version()` (C++).
+This is independent of the package version and the C ABI version.
+
 CI enforces ABI parity between `fdl_api.yaml` and the compiled library via
 `python scripts/check_abi_symbols.py`.
 

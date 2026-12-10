@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   abiVersion,
+  specVersion,
   computeFramingFromIntent,
   getAnchorFromPath,
   getDimensionsFromPath,
@@ -218,6 +219,16 @@ describe("abiVersion", () => {
     const v = abiVersion();
     expect(typeof v.patch).toBe("number");
     expect(v.patch).toBeGreaterThanOrEqual(0);
+  });
+});
+
+// -----------------------------------------------------------------------
+// specVersion
+// -----------------------------------------------------------------------
+
+describe("specVersion", () => {
+  it("reports FDL spec 2.0", () => {
+    expect(specVersion()).toEqual({ major: 2, minor: 0 });
   });
 });
 

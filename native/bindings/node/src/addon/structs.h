@@ -23,6 +23,17 @@ inline Napi::Object AbiVersionToObject(Napi::Env env, const fdl_abi_version_t& d
 }
 
 // -----------------------------------------------------------------------
+// fdl_spec_version_t
+// -----------------------------------------------------------------------
+
+inline Napi::Object SpecVersionToObject(Napi::Env env, const fdl_spec_version_t& d) {
+    auto obj = Napi::Object::New(env);
+    obj.Set("major", Napi::Number::New(env, d.major));
+    obj.Set("minor", Napi::Number::New(env, d.minor));
+    return obj;
+}
+
+// -----------------------------------------------------------------------
 // fdl_dimensions_i64_t
 // -----------------------------------------------------------------------
 

@@ -60,6 +60,17 @@ class TestABIVersion:
         assert isinstance(ver.patch, int)
 
 
+class TestSpecVersion:
+    def test_spec_version(self, lib):
+        ver = lib.fdl_spec_version()
+        assert (ver.major, ver.minor) == (2, 0)
+
+    def test_facade_spec_version(self):
+        import fdl
+
+        assert fdl.spec_version() == (2, 0)
+
+
 # -----------------------------------------------------------------------
 # Rounding
 # -----------------------------------------------------------------------

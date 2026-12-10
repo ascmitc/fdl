@@ -66,6 +66,13 @@ export function abiVersion(): Version {
   return new Version(v.major, v.minor, v.patch);
 }
 
+/** Return the FDL specification version implemented by the library. */
+export function specVersion(): { major: number; minor: number } {
+  const addon = getAddon();
+  const v = addon.fdl_spec_version() as { major: number; minor: number };
+  return { major: v.major, minor: v.minor };
+}
+
 // -----------------------------------------------------------------------
 // Geometry path resolution
 // -----------------------------------------------------------------------

@@ -1642,6 +1642,13 @@ Napi::Value Wrap_fdl_round_point(const Napi::CallbackInfo& info) {
     return PointF64ToObject(env, _r);
 }
 
+// Return the FDL specification version implemented by the loaded library.
+Napi::Value Wrap_fdl_spec_version(const Napi::CallbackInfo& info) {
+    Napi::Env env = info.Env();
+    fdl_spec_version_t _r = fdl_spec_version();
+    return SpecVersionToObject(env, _r);
+}
+
 // Get a specific error message by index.
 Napi::Value Wrap_fdl_validation_result_error_at(const Napi::CallbackInfo& info) {
     Napi::Env env = info.Env();
@@ -3524,6 +3531,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("fdl_round", Napi::Function::New(env, Wrap_fdl_round));
     exports.Set("fdl_round_dimensions", Napi::Function::New(env, Wrap_fdl_round_dimensions));
     exports.Set("fdl_round_point", Napi::Function::New(env, Wrap_fdl_round_point));
+    exports.Set("fdl_spec_version", Napi::Function::New(env, Wrap_fdl_spec_version));
     exports.Set("fdl_validation_result_error_at", Napi::Function::New(env, Wrap_fdl_validation_result_error_at));
     exports.Set("fdl_validation_result_error_count", Napi::Function::New(env, Wrap_fdl_validation_result_error_count));
     exports.Set("fdl_validation_result_free", Napi::Function::New(env, Wrap_fdl_validation_result_free));

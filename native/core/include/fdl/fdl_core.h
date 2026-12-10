@@ -81,6 +81,29 @@ typedef struct fdl_abi_version_t {
 FDL_API fdl_abi_version_t fdl_abi_version(void);
 
 /* -----------------------------------------------------------------------
+ * FDL specification version
+ * ----------------------------------------------------------------------- */
+
+/** FDL specification version this library implements (major.minor only;
+ *  spec patch releases are editorial and do not change behavior). */
+#define FDL_SPEC_VERSION_MAJOR 2
+#define FDL_SPEC_VERSION_MINOR 0
+
+/** FDL specification version (major.minor). Fields are uint64_t for the same
+ *  ARM64 CFFI reason as fdl_abi_version_t. */
+typedef struct fdl_spec_version_t {
+    uint64_t major; /**< Spec major version. */
+    uint64_t minor; /**< Spec minor version. */
+} fdl_spec_version_t;
+
+/**
+ * Return the FDL specification version implemented by the loaded library.
+ *
+ * @return Spec version (major, minor).
+ */
+FDL_API fdl_spec_version_t fdl_spec_version(void);
+
+/* -----------------------------------------------------------------------
  * Value types (pass by value, no heap allocation)
  * ----------------------------------------------------------------------- */
 

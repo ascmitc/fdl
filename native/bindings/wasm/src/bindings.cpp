@@ -66,6 +66,13 @@ static val to_val_AbiVersion(const fdl_abi_version_t& d) {
     return o;
 }
 
+static val to_val_SpecVersion(const fdl_spec_version_t& d) {
+    auto o = val::object();
+    o.set("major", emscripten::val(static_cast<double>(d.major)));
+    o.set("minor", emscripten::val(static_cast<double>(d.minor)));
+    return o;
+}
+
 static val to_val_DimensionsI64(const fdl_dimensions_i64_t& d) {
     auto o = val::object();
     o.set("width", emscripten::val(static_cast<double>(d.width)));
@@ -1908,6 +1915,13 @@ EMSCRIPTEN_BINDINGS(fdl_core_bindings) {
             auto _out = to_val_PointF64(_r);
             return _out;
         }));
+
+    // fdl_spec_version — Return the FDL specification version implemented by the loaded library.
+    emscripten::function("fdl_spec_version", emscripten::optional_override([]() -> val {
+                             fdl_spec_version_t _r = fdl_spec_version();
+                             auto _out = to_val_SpecVersion(_r);
+                             return _out;
+                         }));
 
     // fdl_validation_result_error_at — Get a specific error message by index.
     emscripten::function(

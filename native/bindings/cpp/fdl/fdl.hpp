@@ -2104,6 +2104,11 @@ inline fdl_abi_version_t abi_version() {
     return ::fdl_abi_version();
 }
 
+/** Return the FDL specification version implemented by the library as (major, minor). */
+inline fdl_spec_version_t spec_version() {
+    return ::fdl_spec_version();
+}
+
 /** Compute a framing decision from a framing intent without needing existing handles. */
 inline fdl_from_intent_result_t compute_framing_from_intent(
     const DimensionsFloat& canvas_dims,

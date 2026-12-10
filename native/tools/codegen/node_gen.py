@@ -27,6 +27,7 @@ _STRUCT_TYPES: set[str] = {
     "fdl_point_f64_t",
     "fdl_rect_t",
     "fdl_abi_version_t",
+    "fdl_spec_version_t",
     "fdl_round_strategy_t",
     "fdl_geometry_t",
     "fdl_from_intent_result_t",
@@ -703,7 +704,7 @@ def _gen_node_free_functions(idl) -> tuple[list[dict], list[dict], list, list[di
 
     # --- Free functions (split: rounding vs utils) ---
     # Skip functions whose return types have no TS facade mapping (hand-coded in templates)
-    _NODE_SKIP_FF = {"abi_version", "compute_framing_from_intent"}
+    _NODE_SKIP_FF = {"abi_version", "spec_version", "compute_framing_from_intent"}
     eligible_ffs = [ff for ff in idl.free_functions if ff.display_name not in _NODE_SKIP_FF]
     ff_contexts = [build_node_free_function_context(ff, idl) for ff in eligible_ffs]
     ff_by_module: dict[str, list[dict]] = {}
@@ -874,6 +875,7 @@ def _gen_node_index(
         "readFromString",
         "writeToString",
         "abiVersion",
+        "specVersion",
         "getDimensionsFromPath",
         "getAnchorFromPath",
         "computeFramingFromIntent",

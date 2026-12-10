@@ -67,6 +67,7 @@ export {
   getDimensionsFromPath,
   makeRect,
   readFromString,
+  specVersion,
   writeToString,
 } from "./utils.js";
 

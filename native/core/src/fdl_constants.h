@@ -15,6 +15,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "fdl/fdl_core.h"
+
 namespace fdl::constants {
 
 /** @name Alignment factors
@@ -61,8 +63,8 @@ constexpr unsigned kPackKey3MidShift = 20;  /**< Mid-index shift in three-value 
 
 /** @name FDL spec version defaults
  *  @{ */
-constexpr int kDefaultVersionMajor = 2; /**< Default FDL specification version major. */
-constexpr int kDefaultVersionMinor = 0; /**< Default FDL specification version minor. */
+constexpr int kDefaultVersionMajor = FDL_SPEC_VERSION_MAJOR; /**< Default FDL specification version major. */
+constexpr int kDefaultVersionMinor = FDL_SPEC_VERSION_MINOR; /**< Default FDL specification version minor. */
 /** @} */
 
 /** @name Buffer sizes
