@@ -34,6 +34,9 @@ PACKAGE_JSON_FILES = [
     "examples/web_viewer/client/package.json",
 ]
 
+WEB_VIEWER_LOCK = "examples/web_viewer/package-lock.json"
+WEB_VIEWER_LOCK_KEYS = ["../../native/bindings/node", "client", "server"]
+
 CMAKE_VERSION_FILE = "native/core/cmake/FDLVersion.cmake"
 
 
@@ -83,6 +86,17 @@ def main() -> None:
             errors += 1
         else:
             print(f"  OK        {rel}: {actual}")
+
+    # --- npm workspace lockfile ---
+    lock = json.loads((REPO_ROOT / WEB_VIEWER_LOCK).read_text(encoding="utf-8"))["packages"]
+    for key in WEB_VIEWER_LOCK_KEYS:
+        actual = lock.get(key, {}).get("version")
+        label = f"{WEB_VIEWER_LOCK} [{key}]"
+        if actual != expected:
+            print(f"  MISMATCH  {label}: {actual!r} (expected {expected!r})")
+            errors += 1
+        else:
+            print(f"  OK        {label}: {actual}")
 
     # --- CMake ---
     path = REPO_ROOT / CMAKE_VERSION_FILE
