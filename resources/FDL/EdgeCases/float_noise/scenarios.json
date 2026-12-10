@@ -142,8 +142,8 @@
     }
   },
   {
-    "scenario": "Scen_43_StoredNoise_LiteralCeil",
-    "template": "Scen_43_StoredNoise_LiteralCeil.fdl",
+    "scenario": "Scen_43_StoredNoise_Ceil",
+    "template": "Scen_43_StoredNoise_Ceil.fdl",
     "source_fdl": "B_ChainedScen5B_4448x3096_1x.fdl",
     "context": "VFX Pull - Custom",
     "canvas": "VFX Pull - Custom: ARRI ALEXA Mini LF 4.5K LF Open Gate",
@@ -159,8 +159,8 @@
     }
   },
   {
-    "scenario": "Scen_44_StoredNoise_CanvasGrows",
-    "template": "Scen_44_StoredNoise_CanvasGrows.fdl",
+    "scenario": "Scen_44_StoredNoise_Canvas",
+    "template": "Scen_44_StoredNoise_Canvas.fdl",
     "source_fdl": "test_squeeze_1_5_source.fdl",
     "source_image": "test_squeeze_1_5_source.tiff",
     "context": "Generated Context",

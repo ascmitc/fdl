@@ -196,7 +196,7 @@ def test_scen_43_stored_noise_gives_the_intended_value():
     The stored digits taken literally put the scaled width a hair above 1920 and give an effective width of 1921; the
     intended value is 1920.
     """
-    scenario = _scenario("Scen_43_StoredNoise_LiteralCeil")
+    scenario = _scenario("Scen_43_StoredNoise_Ceil")
     assert "212.9999999999998" in _source_path(scenario).read_text()
 
     result = _apply(scenario)
@@ -212,7 +212,7 @@ def test_scen_44_stored_noise_does_not_move_the_canvas():
     canvas height 2432 is PR #74's exact-rational result (computed from the stored digits as exact
     rationals rather than as the doubles actually read back), not what a naive double pipeline produces.
     """
-    scenario = _scenario("Scen_44_StoredNoise_CanvasGrows")
+    scenario = _scenario("Scen_44_StoredNoise_Canvas")
     assert "3640.8888888888887" in _source_path(scenario).read_text()
 
     result = _apply(scenario)

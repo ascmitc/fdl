@@ -1328,9 +1328,9 @@ SCENARIO_CONFIGS: dict[int, ScenarioConfig] = {
     ),
     43: ScenarioConfig(
         number=43,
-        name="StoredNoise_LiteralCeil",
-        dir_name="Scen_43_StoredNoise_LiteralCeil",
-        template_filename="Scen_43_StoredNoise_LiteralCeil.fdl",
+        name="StoredNoise_Ceil",
+        dir_name="Scen_43_StoredNoise_Ceil",
+        template_filename="Scen_43_StoredNoise_Ceil.fdl",
         variants=[
             SourceVariant(
                 letter="FLOAT_NOISE",
@@ -1338,7 +1338,7 @@ SCENARIO_CONFIGS: dict[int, ScenarioConfig] = {
                 input_dims=(4266.0, 2400.0),
                 context_label="VFX Pull - Custom",
                 canvas_label="VFX Pull - Custom: ARRI ALEXA Mini LF 4.5K LF Open Gate",
-                test_name_suffix="storednoise_literalceil",
+                test_name_suffix="storednoise_ceil",
             ),
         ],
         result_pattern="Scen43-RESULT-{variant}.fdl",
@@ -1347,15 +1347,15 @@ SCENARIO_CONFIGS: dict[int, ScenarioConfig] = {
         template_label="VFX Pull - Custom",
         framing_intent_id="1",
         context_creator="ASC FDL Tools",
-        custom_template_path="EdgeCases/float_noise/Scen_43_StoredNoise_LiteralCeil",
-        custom_source_dir="EdgeCases/float_noise/Scen_43_StoredNoise_LiteralCeil",
-        custom_results_dir="EdgeCases/float_noise/Scen_43_StoredNoise_LiteralCeil",
+        custom_template_path="EdgeCases/float_noise/Scen_43_StoredNoise_Ceil",
+        custom_source_dir="EdgeCases/float_noise/Scen_43_StoredNoise_Ceil",
+        custom_results_dir="EdgeCases/float_noise/Scen_43_StoredNoise_Ceil",
     ),
     44: ScenarioConfig(
         number=44,
-        name="StoredNoise_CanvasGrows",
-        dir_name="Scen_44_StoredNoise_CanvasGrows",
-        template_filename="Scen_44_StoredNoise_CanvasGrows.fdl",
+        name="StoredNoise_Canvas",
+        dir_name="Scen_44_StoredNoise_Canvas",
+        template_filename="Scen_44_StoredNoise_Canvas.fdl",
         variants=[
             SourceVariant(
                 letter="FLOAT_NOISE",
@@ -1363,7 +1363,7 @@ SCENARIO_CONFIGS: dict[int, ScenarioConfig] = {
                 input_dims=(4096.0, 3072.0),
                 context_label="Generated Context",
                 canvas_label="4096x3072",
-                test_name_suffix="storednoise_canvasgrows",
+                test_name_suffix="storednoise_canvas",
             ),
         ],
         result_pattern="Scen44-RESULT-{variant}.fdl",
@@ -1372,9 +1372,9 @@ SCENARIO_CONFIGS: dict[int, ScenarioConfig] = {
         template_label="Template: fit width, even up",
         framing_intent_id="squeeze_1_5_intent",
         context_creator="ASC FDL Tools",
-        custom_template_path="EdgeCases/float_noise/Scen_44_StoredNoise_CanvasGrows",
+        custom_template_path="EdgeCases/float_noise/Scen_44_StoredNoise_Canvas",
         custom_source_dir="EdgeCases/generated/source",
-        custom_results_dir="EdgeCases/float_noise/Scen_44_StoredNoise_CanvasGrows",
+        custom_results_dir="EdgeCases/float_noise/Scen_44_StoredNoise_Canvas",
     ),
 }
 

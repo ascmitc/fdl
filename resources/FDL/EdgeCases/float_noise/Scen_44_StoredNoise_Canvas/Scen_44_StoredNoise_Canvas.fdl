@@ -8,7 +8,7 @@
   "canvas_templates": [
     {
       "label": "Template: fit width, even up",
-      "id": "stored_noise_canvas_grows",
+      "id": "stored_noise_canvas",
       "target_dimensions": {
         "width": 4320,
         "height": 2160
