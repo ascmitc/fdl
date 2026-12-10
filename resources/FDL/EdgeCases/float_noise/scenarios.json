@@ -170,7 +170,7 @@
     "result_fdl": "Scen44-RESULT-test_squeeze_1_5_source.fdl",
     "result_exr": "Scen44-RESULT-test_squeeze_1_5_source.001001.exr",
     "source_dir": "EdgeCases/generated/source",
-    "intent": "Stored framing width 3640.8888888888887 is 32768/9 rounded to a double (1.9e-13 low), protection 327680/81 (4045.432098765432). Intent: fit width of 32768/9 at squeeze 1.5 onto 4320x2160 gives a scaled height of exactly 2430, so canvas and effective are 4320x2430. Taking the stored digits literally gives effective height 2431 and canvas height 2432 (the PR #74 expectation); the scenario name is kept from that PR.",
+    "intent": "Stored framing width 3640.8888888888887 is 32768/9 rounded to a double (1.9e-13 low), protection 327680/81 (4045.432098765432). Intent: fit width of 32768/9 at squeeze 1.5 onto 4320x2160 gives a scaled height of exactly 2430, so canvas and effective are 4320x2430. A plain double pipeline run against the stored digits also lands on canvas/effective height 2430 here (the noise does not cross a rounding boundary in this case); 2432 was PR #74's exact-rational result for this scenario, computed from the stored digits taken as exact rationals rather than as the doubles actually read back, and is not what this implementation's double pipeline produces.",
     "expected": {
       "canvas_dimensions": [4320, 2430],
       "effective_dimensions": [4320, 2430]

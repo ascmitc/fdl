@@ -207,8 +207,10 @@ def test_scen_43_stored_noise_gives_the_intended_value():
 def test_scen_44_stored_noise_does_not_move_the_canvas():
     """Scen_44: a stored framing width of 3640.8888888888887 is 32768/9 rounded to a double (1.9e-13 low).
 
-    Followed literally it puts the scaled height at 2430 plus 1.3e-13: effective height 2431, canvas height 2432.
-    The intended values are 2430 and 2430.
+    The intended values are canvas and effective height 2430. This implementation's plain double pipeline
+    already lands on 2430 for the stored digits, because the noise here does not cross a rounding boundary;
+    canvas height 2432 is PR #74's exact-rational result (computed from the stored digits as exact
+    rationals rather than as the doubles actually read back), not what a naive double pipeline produces.
     """
     scenario = _scenario("Scen_44_StoredNoise_CanvasGrows")
     assert "3640.8888888888887" in _source_path(scenario).read_text()
