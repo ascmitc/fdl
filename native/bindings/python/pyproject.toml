@@ -1,6 +1,6 @@
 [project]
 name = "asc-fdl"
-version = "1.1.0-rc.2"
+version = "1.1.0-rc.3"
 description = "Python CFFI bindings and wrapper for libfdl_core"
 license = "Apache-2.0"
 requires-python = ">=3.10"
