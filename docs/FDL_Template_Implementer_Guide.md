@@ -711,6 +711,14 @@ strategy's `even` / `mode` do NOT apply to effective.  Using `round` or
 `floor` here could shrink effective below a valid inner layer and break
 hierarchy.
 
+**Integer noise absorption (step 0, below)**: before `canvas_dims` and
+`effective_dims` are integerized, each is passed through
+`absorb_integer_noise()` so a value the earlier float arithmetic meant to
+land exactly on an integer or half-integer -- but which scaling pushed a
+few ULPs off (e.g. `1920.0000000000002`) -- is snapped back before a
+`ceil` / `floor` / half-even decision can pick the wrong neighbour. See
+§5.7 for the full rationale and the exact lattice rule.
+
 #### Algorithm
 
 `effective_dims` is integerized exactly once, in step 3; subsequent
@@ -721,6 +729,13 @@ steps preserve it via anchor-pullback (step 4) rather than re-applying
 geometry_round(geo, strategy):
     float_canvas = geo.canvas_dims
     float_eff    = geo.effective_dims
+
+    # 0. Absorb integer noise (see §5.7). canvas also snaps to the half
+    #    lattice, but only when strategy.mode == round; effective never
+    #    snaps to the half lattice (it is always integerized by ceil).
+    snap_half = (strategy.mode == round)
+    float_canvas = absorb_integer_noise(float_canvas, snap_half)
+    float_eff    = absorb_integer_noise(float_eff, also_half_lattice=False)
 
     # 1. Round canvas per strategy.
     geo.canvas_dims = fdl_round_dimensions(float_canvas, strategy.even, strategy.mode)
@@ -859,6 +874,58 @@ Note: Phase 5 no longer rounds, so values here are floats.  The FIT detection
 is still exact because it relies on variable identity in the assignment, not on
 values happening to land on integers.
 
+### 5.7 Integer Noise Absorption
+
+**C++ implementation**: `absorb_integer_noise()` in `fdl_rounding.h`, called
+from `geometry_round()` in `fdl_geometry.cpp` (Phase 9b, step 0).
+
+Scaling a dimension as `(value * num) / den` through binary floating point
+can land a few ULPs off the exact rational result the author intended, e.g.
+`1920 -> 1920.0000000000002` or `1919.9999999999998`. Phase 9b's `canvas`
+and `effective` rounding is discontinuous at exactly those boundaries
+(`ceil`, `floor`, half-even), so without correction this noise can flip the
+decision to the wrong integer neighbour -- `ceil(1920.0000000000002)` gives
+1921, a spurious pixel the scale math never intended.
+
+Before `canvas_dims` and `effective_dims` are rounded, each value within
+`kIntegerNoiseTolerance` (1e-7 px, in `fdl_constants.h`) of an integer is
+snapped onto that integer. `canvas_dims` is *additionally* snapped onto the
+half-integer lattice, but **only when `strategy.mode == round`**: `up` and
+`down` only ever make a decision at a whole-integer boundary, so there is no
+half-lattice boundary for them to snap for. `effective_dims` is **never**
+snapped onto the half lattice in any mode -- it is always integerized by
+`ceil`, which only has a whole-integer boundary. (A sibling implementation
+of this fix snaps both canvas and effective to whole-and-half
+unconditionally; that is not the rule this implementation applies.)
+
+Anchors, `protection_dimensions`, and framing `dimensions` are never
+snapped -- only the two schema-integer fields are. The tolerance is chosen
+to sit well above the ULP-scale noise introduced by the scale arithmetic and
+well below any fractional pixel an author would plausibly intend; see the
+comment on `kIntegerNoiseTolerance` for the reasoning.
+
+This snap also changes what `_content_translation` means (§6.1): the
+canvas-rounding delta folded into it is measured from the *snapped*
+pre-round canvas, not the raw one, so the stored translation and the
+anchors `geometry_round()` shifted agree exactly even when the raw
+pre-round canvas was noisy. It does **not** mean every value written to the
+output FDL keeps its exact computed value regardless of noise --
+`_scaled_bounding_box` in particular is captured before this snap runs and
+can still show the noisy intermediate.
+
+A worked example lives in the float-noise regression scenarios
+(`resources/FDL/EdgeCases/float_noise/`, scenarios 35-44 and
+`native/bindings/python/tests/test_float_noise_scenarios.py`). Scenario 44
+is a useful caution against assuming too much from this fix: its source
+stores a noisy framing width that, run through this implementation's plain
+double pipeline, already lands on the intended canvas/effective height
+(2430) without the noise crossing a rounding boundary -- the stored digits
+do not, in this particular case, need the snap to produce the right
+integer. The canvas height of 2432 sometimes associated with this scenario
+is PR #74's exact-rational result (computed by treating the stored digits
+as exact rationals rather than as the doubles actually read back), not
+something this double pipeline produces.
+
 ---
 
 ## 6. Output Generation
@@ -897,13 +964,18 @@ the output canvas for use by image processing pipelines:
 |-----------|-------|---------|
 | `_scale_factor` | Uniform scale factor (float) | Image scaling |
 | `_scaled_bounding_box` | Scaled canvas dims **post-scale, pre-round** (float) | Source content boundary |
-| `_content_translation` | **Final** content shift: alignment shift + canvas-rounding shift `(rounded_canvas - unrounded_canvas)/2` (float) | Image positioning |
+| `_content_translation` | **Final** content shift: alignment shift + canvas-rounding shift `(rounded_canvas - snapped_canvas)/2` (float) | Image positioning |
 
 `_scaled_bounding_box` and `_content_translation` are intentionally
-**unrounded**.  `_scaled_bounding_box` is captured in Phase 5/6 before
-Phase 9b runs; `_content_translation` is the alignment shift plus the
-`canvas_delta/2` shift Phase 9b applies to the anchors, i.e. the final
-translation consistent with the output FDL's anchors.  This preserves sub-pixel precision so downstream image processing (e.g.
+**unrounded**, but they are not simply "whatever the pre-9b float
+arithmetic produced, written out unchanged": `_scaled_bounding_box` is
+captured in Phase 5/6 before Phase 9b runs, so it still carries any
+float noise; `_content_translation` is the alignment shift plus the
+`canvas_delta/2` shift Phase 9b applies to the anchors, computed from the
+*noise-absorbed* (snapped) pre-round canvas -- see §5.7 -- not the raw
+pre-round canvas, so it is the final translation consistent with the
+rounded, noise-corrected anchors actually written to the output FDL.
+This preserves sub-pixel precision so downstream image processing (e.g.
 `fdl_imaging`'s warp-based pipeline) can place content without
 re-quantizing.  They may differ by sub-pixel amounts from the final
 rounded `canvas.dimensions`.
