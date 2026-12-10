@@ -21,6 +21,8 @@
 #include "fdl_constants.h"
 #include "fdl_doc.h"
 #include "fdl_enum_map.h"
+#include "fdl_geometry.h"
+#include "fdl_pipeline.h"
 
 #include <algorithm>
 #include <cmath>
@@ -151,7 +153,14 @@ std::string safe_copy(const char* s) {
  * @param geometry              Final transformed geometry after all pipeline phases.
  * @param scale_factor          Computed scale factor (stored as custom attribute).
  * @param content_translation   Content translation shift (stored as custom attribute).
+ *                              FINAL, unrounded float translation of the scaled content: the
+ *                              pre-round alignment shift plus the canvas-rounding shift
+ *                              (canvas_delta/2) that fdl_geometry_round applied to the anchors.
+ *                              Not quantized so consumers place content with sub-pixel precision.
  * @param scaled_bounding_box   Scaled bounding box before output sizing (stored as custom attribute).
+ *                              Unrounded float by design — captured post-scale, pre-round to
+ *                              preserve the exact scaled canvas extent; may not match the
+ *                              integer canvas.dimensions that the round step produces.
  * @param target_squeeze        Resolved target anamorphic squeeze (0 already replaced with input squeeze).
  * @return Template result with output FDL and metadata, or error string on failure.
  */
@@ -421,6 +430,14 @@ fdl_template_result_t apply_canvas_template(
 
     fdl_round_strategy_t const rounding = fdl_canvas_template_get_round(tmpl);
 
+    // Spec 7.4.12: "If maximum_dimensions is defined and pad_to_maximum =
+    // true, then round has no effect due to maximum_dimensions already being
+    // defined."  In the deferred-rounding pipeline this is satisfied
+    // automatically: canvas_dims is set to max_dims (integer) before the
+    // final geometry_round, so its rounding delta is zero and no anchor
+    // shift occurs.  Effective_dims may still require integerization and is
+    // rounded normally.
+
     fdl_dimensions_i64_t const target_dims_i = fdl_canvas_template_get_target_dimensions(tmpl);
     fdl_dimensions_f64_t const target_dims = {
         static_cast<double>(target_dims_i.width), static_cast<double>(target_dims_i.height)};
@@ -484,16 +501,28 @@ fdl_template_result_t apply_canvas_template(
     // --- Calculate scale factor ---
     fdl_dimensions_f64_t const fit_norm = fdl_dimensions_normalize(fit_dims, input_squeeze);
     fdl_dimensions_f64_t const target_norm = fdl_dimensions_normalize(target_dims, target_squeeze);
-    double const scale_factor = fdl_calculate_scale_factor(fit_norm, target_norm, fit_method);
+    auto const scale_ratio = fdl::detail::calculate_scale_ratio(fit_norm, target_norm, fit_method);
+    double const scale_factor = scale_ratio.numerator / scale_ratio.denominator;
 
-    // --- Phase 5: Scale and round ---
-    geometry = fdl_geometry_normalize_and_scale(geometry, input_squeeze, scale_factor, target_squeeze);
-    geometry = fdl_geometry_round(geometry, rounding);
+    // --- Phase 5: Scale (no rounding yet) ---
+    // Use ratio-based scaling: (value * numerator) / denominator preserves precision
+    // for integer inputs, avoiding IEEE 754 rounding errors in the scale factor.
+    //
+    // Rounding is deferred to a single step at the end of the pipeline
+    // (after crop).  Keeping all fields float through alignment/offset/crop
+    // avoids intermediate quantization and lets the final round absorb
+    // schema-integer deltas symmetrically via anchor shifts.
+    geometry = fdl::detail::geometry_normalize_and_scale_ratio(
+        geometry, input_squeeze, scale_ratio.numerator, scale_ratio.denominator, target_squeeze);
 
     // Extract scaled values BEFORE crop
     fdl_dimensions_f64_t scaled_fit;
     fdl_point_f64_t scaled_fit_anchor;
     fdl_geometry_get_dims_anchor_from_path(&geometry, fit_source, &scaled_fit, &scaled_fit_anchor);
+    // Stored as `_scaled_bounding_box` custom attribute — unrounded float by
+    // design.  Captured here (post-scale, pre-round) so downstream consumers
+    // see the exact scaled canvas extent, independent of the final rounded
+    // canvas.dimensions.
     fdl_dimensions_f64_t const scaled_bounding_box = geometry.canvas_dims;
 
     // --- Phases 6-8: Output canvas size and content translation ---
@@ -501,6 +530,58 @@ fdl_template_result_t apply_canvas_template(
         geometry.canvas_dims.width, max_w, has_max_dims ? FDL_TRUE : FDL_FALSE, pad_to_max ? FDL_TRUE : FDL_FALSE);
     double const out_h = fdl_output_size_for_axis(
         geometry.canvas_dims.height, max_h, has_max_dims ? FDL_TRUE : FDL_FALSE, pad_to_max ? FDL_TRUE : FDL_FALSE);
+
+    // Spec 7.4.4/7.4.7: target_dimensions on the axis that did NOT drive
+    // the scale ratio may be left unset by the author ("may be calculated
+    // by the application and not predefined by the user"). The schema's
+    // sentinel for "unset" on that axis is target_dimensions == 0 (see
+    // target_dimensions_int in the schema, which — unlike every other
+    // dimensions field — permits 0). When that sentinel is present, the
+    // real value is the scaled, preserve-extended canvas on that axis,
+    // captured above as `scaled_bounding_box`. Any nonzero value is a
+    // real, author-provided target and is used as-is.
+    //
+    // This applies identically to fit_all/fill: they are not a distinct
+    // sizing model, just an automatic choice of *which* axis drives the
+    // scale — once that axis is chosen, the other axis's target_dimensions
+    // is resolved exactly as it would be had the user picked that axis's
+    // fit_method explicitly.
+    bool width_drives_scale;
+    switch (fit_method) {
+    case FDL_FIT_METHOD_WIDTH:
+        width_drives_scale = true;
+        break;
+    case FDL_FIT_METHOD_HEIGHT:
+        width_drives_scale = false;
+        break;
+    default:
+        // fit_all/fill: calculate_scale_ratio() already picked the driving
+        // axis above; read it back from its result instead of redoing the
+        // w_ratio/h_ratio comparison.
+        width_drives_scale = (scale_ratio.denominator == fit_norm.width);
+        break;
+    }
+    // The 0-sentinel substitution above is skipped when the axis instead
+    // *crops* (scaled_bounding_box overflows maximum_dimensions — e.g.
+    // fit_method "fill" deliberately overflows the non-driving axis, or
+    // "width"/"height" can too when preserve extends far enough): in a
+    // crop, target_dimensions is the real, load-bearing crop window, and
+    // alignment_method genuinely determines which portion of the overflow
+    // is kept. Substituting the overflowing scaled size there would
+    // collapse the gap to zero and silently disable cropping alignment
+    // (e.g. "right"/"bottom" would incorrectly behave like flush-left/top).
+    bool const width_would_crop = has_max_dims && (scaled_bounding_box.width > max_w);
+    bool const height_would_crop = has_max_dims && (scaled_bounding_box.height > max_h);
+    fdl_dimensions_f64_t target_dims_resolved = target_dims;
+    if (width_drives_scale) {
+        if (!height_would_crop && target_dims.height == 0.0) {
+            target_dims_resolved.height = scaled_bounding_box.height;
+        }
+    } else {
+        if (!width_would_crop && target_dims.width == 0.0) {
+            target_dims_resolved.width = scaled_bounding_box.width;
+        }
+    }
 
     bool const is_center_h = (h_align == FDL_HALIGN_CENTER);
     bool const is_center_v = (v_align == FDL_VALIGN_CENTER);
@@ -512,7 +593,7 @@ fdl_template_result_t apply_canvas_template(
         scaled_fit_anchor.x,
         out_w,
         geometry.canvas_dims.width,
-        target_dims.width,
+        target_dims_resolved.width,
         is_center_h ? FDL_TRUE : FDL_FALSE,
         af_h,
         pad_to_max ? FDL_TRUE : FDL_FALSE);
@@ -521,22 +602,53 @@ fdl_template_result_t apply_canvas_template(
         scaled_fit_anchor.y,
         out_h,
         geometry.canvas_dims.height,
-        target_dims.height,
+        target_dims_resolved.height,
         is_center_v ? FDL_TRUE : FDL_FALSE,
         af_v,
         pad_to_max ? FDL_TRUE : FDL_FALSE);
 
-    fdl_point_f64_t const content_translation = {shift_x, shift_y};
+    // Pre-round alignment shift.  Phase 9c adds the canvas-rounding shift
+    // before this is stored as the `_content_translation` custom attribute
+    // (final, sub-pixel float translation of the scaled content).
+    fdl_point_f64_t content_translation = {shift_x, shift_y};
+    // Phase 8b/9 use the pre-round alignment shift (geometry is still float).
+    fdl_point_f64_t const align_shift = content_translation;
     geometry.canvas_dims = {out_w, out_h};
 
     // --- Phase 8b: Apply offsets ---
     fdl_point_f64_t theo_eff;
     fdl_point_f64_t theo_prot;
     fdl_point_f64_t theo_fram;
-    geometry = fdl_geometry_apply_offset(geometry, content_translation, &theo_eff, &theo_prot, &theo_fram);
+    geometry = fdl_geometry_apply_offset(geometry, align_shift, &theo_eff, &theo_prot, &theo_fram);
 
     // --- Phase 9: Crop ---
     geometry = fdl_geometry_crop(geometry, theo_eff, theo_prot, theo_fram);
+
+    // --- Phase 9b: Round integer-typed schema fields at the end ---
+    // Rounds canvas_dims and effective_dims, absorbs the deltas symmetrically
+    // into anchor positions (delta/2), enforces hierarchy, and clamps anchors
+    // inside the canvas.
+    //
+    // Note: when pad_to_maximum + maximum_dimensions is active, canvas_dims
+    // is already integer (taken from max_dims) so its rounding delta is zero
+    // and no anchor shift occurs on that axis — matching spec 7.4.12's
+    // "round has no effect" semantics for canvas.  Inner effective_dims may
+    // still be fractional from float cropping and gets integerized here as
+    // required by the schema.
+    fdl_dimensions_f64_t const pre_round_canvas = geometry.canvas_dims;
+    geometry = fdl_geometry_round(geometry, rounding);
+
+    // --- Phase 9c: Finalize content_translation ---
+    // fdl_geometry_round moves every anchor by +canvas_delta/2 to keep the
+    // crop centered on the rounded canvas.  That is a real displacement of
+    // the scaled content relative to the canvas origin, so it is folded into
+    // the stored translation: `_content_translation` is the FINAL translation
+    // that places the scaled (unrounded) content so that it agrees with the
+    // anchors written to the FDL.  Only the canvas delta is added: the
+    // effective-box ceil nudge and anchor clamping only re-fit the integer
+    // crop rectangle, they do not move the content.
+    content_translation.x += (geometry.canvas_dims.width - pre_round_canvas.width) / fdl::constants::kCenterDivisor;
+    content_translation.y += (geometry.canvas_dims.height - pre_round_canvas.height) / fdl::constants::kCenterDivisor;
 
     // --- Phase 10: Build output FDL document ---
     return build_template_output_document(

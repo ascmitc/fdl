@@ -34,6 +34,7 @@ __all__ = [
     "read_from_file",
     "read_from_string",
     "set_rounding",
+    "spec_version",
     "write_to_file",
     "write_to_string",
 ]
@@ -351,6 +352,14 @@ def abi_version() -> tuple[int, int, int]:
 
     v = get_lib().fdl_abi_version()
     return (v.major, v.minor, v.patch)
+
+
+def spec_version() -> tuple[int, int]:
+    """Return the FDL specification version implemented by the library as (major, minor)."""
+    from fdl_ffi import get_lib
+
+    v = get_lib().fdl_spec_version()
+    return (v.major, v.minor)
 
 
 # -----------------------------------------------------------------------

@@ -19,7 +19,11 @@ import { DimensionsFloat } from "./types.js";
 // RoundStrategy
 // -----------------------------------------------------------------------
 
-/** Rounding strategy: combination of even/odd and direction. */
+/** Rounding strategy: combination of even/odd and direction.
+ *
+ * Defaults match FDL spec §7.4.12: EVEN + UP — the values applied when
+ * a canvas template omits the `round` field.
+ */
 export class RoundStrategy {
   even: RoundingEven;
   mode: RoundingMode;
@@ -79,8 +83,8 @@ export function fdlRound(
   const addon = getAddon();
   return addon.fdl_round(
     value,
-    ROUNDING_EVEN_TO_C.get(even)!,
-    ROUNDING_MODE_TO_C.get(mode)!,
+    ROUNDING_EVEN_TO_C.require(even),
+    ROUNDING_MODE_TO_C.require(mode),
   ) as number;
 }
 
@@ -94,6 +98,6 @@ export function calculateScaleFactor(
   return addon.fdl_calculate_scale_factor(
     { width: fitNorm.width, height: fitNorm.height },
     { width: targetNorm.width, height: targetNorm.height },
-    FIT_METHOD_TO_C.get(fitMethod)!,
+    FIT_METHOD_TO_C.require(fitMethod),
   ) as number;
 }

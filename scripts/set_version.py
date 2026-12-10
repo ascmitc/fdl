@@ -57,6 +57,35 @@ def update_package_json(path: Path, new_version: str, dry_run: bool) -> None:
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+# npm workspace lockfile: lockfile "packages" keys whose version mirrors a package.json above.
+WEB_VIEWER_LOCK = "examples/web_viewer/package-lock.json"
+WEB_VIEWER_LOCK_KEYS = ["../../native/bindings/node", "client", "server"]
+
+
+def update_package_lock(path: Path, keys: list[str], new_version: str, dry_run: bool) -> None:
+    """Update the `version` of the given workspace entries in a package-lock.json.
+
+    Textual edit (not json round-trip) so the rest of the lockfile is untouched.
+    """
+    data = json.loads(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    for key in keys:
+        entry = data["packages"].get(key)
+        if entry is None or "version" not in entry:
+            print(f"  WARNING: '{key}' not found in {path.relative_to(REPO_ROOT)}", file=sys.stderr)
+            continue
+        old = entry["version"]
+        # The entry's version line follows its key; replace the first occurrence after the key.
+        marker = f'"{key}": {{'
+        start = text.index(marker)
+        old_line = f'"version": "{old}"'
+        idx = text.index(old_line, start)
+        text = text[:idx] + f'"version": "{new_version}"' + text[idx + len(old_line) :]
+        print(f"  {path.relative_to(REPO_ROOT)} [{key}]: {old} -> {new_version}")
+    if not dry_run:
+        path.write_text(text, encoding="utf-8")
+
+
 def update_fdl_version_cmake(path: Path, new_version: str, major: int, minor: int, patch: int, dry_run: bool) -> None:
     """Update FDL_CORE_VERSION and FDL_CORE_VERSION_FULL in FDLVersion.cmake.
 
@@ -116,6 +145,9 @@ def main() -> None:
     ]:
         update_package_json(REPO_ROOT / rel, version, dry_run)
 
+    # --- npm workspace lockfile ---
+    update_package_lock(REPO_ROOT / WEB_VIEWER_LOCK, WEB_VIEWER_LOCK_KEYS, version, dry_run)
+
     # --- CMake version file ---
     update_fdl_version_cmake(
         REPO_ROOT / "native/core/cmake/FDLVersion.cmake",
@@ -126,6 +158,8 @@ def main() -> None:
         dry_run,
     )
 
+    if not dry_run:
+        print("NOTE: also run 'python scripts/uv_lock.py' to refresh uv.lock.")
     print("Done." if not dry_run else "Dry run complete — no files written.")
 
 

@@ -15,7 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from .fdl_idl import IDL, Function, FunctionParam, ValueType, build_ir
-from .shared_context import make_jinja_env
+from .shared_context import assert_js_bindable, make_jinja_env
 
 # -----------------------------------------------------------------------
 # Struct types requiring Object<->struct conversion helpers
@@ -27,6 +27,7 @@ _STRUCT_TYPES: set[str] = {
     "fdl_point_f64_t",
     "fdl_rect_t",
     "fdl_abi_version_t",
+    "fdl_spec_version_t",
     "fdl_round_strategy_t",
     "fdl_geometry_t",
     "fdl_from_intent_result_t",
@@ -76,10 +77,8 @@ def _struct_pascal_name(c_name: str) -> str:
     fdl_abi_version_t    -> AbiVersion
     """
     inner = c_name
-    if inner.startswith("fdl_"):
-        inner = inner[4:]
-    if inner.endswith("_t"):
-        inner = inner[:-2]
+    inner = inner.removeprefix("fdl_")
+    inner = inner.removesuffix("_t")
     return "".join(word.capitalize() for word in inner.split("_"))
 
 
@@ -219,10 +218,16 @@ def _classify_return(fn: Function, idl: IDL) -> dict:
     # Value type (struct)
     for vt in idl.value_types:
         if c_type == vt.name:
+            # Owned-string fields (ownership=caller_frees on a string field) need
+            # explicit fdl_free() cleanup after the JS object is built, otherwise
+            # the C-side malloc'd buffers leak. See the cleanup loop in
+            # binding.cc.j2 / bindings.cpp.j2.
+            owned_strings = [f.name for f in vt.fields if f.ownership == "caller_frees" and f.c_type in ("const char*", "char*")]
             return {
                 "return_kind": "struct",
                 "return_type": c_type,
                 "return_pascal_name": _struct_pascal_name(vt.name),
+                "return_owned_string_fields": owned_strings,
             }
 
     # Enum
@@ -286,6 +291,7 @@ def _build_napi_function_context(fn: Function, idl: IDL) -> dict:
         "return_type": ret.get("return_type", "void"),
         "return_nullable": ret.get("return_nullable", False),
         "return_pascal_name": ret.get("return_pascal_name", ""),
+        "return_owned_string_fields": ret.get("return_owned_string_fields", []),
         # Parameters
         "params": js_params,
         "out_params": out_params,
@@ -451,6 +457,30 @@ def _generate_custom_attr_functions(idl: IDL) -> list[Function]:
 _make_env = make_jinja_env
 
 
+# Functions never invoked from the JavaScript facade. They take a result-type
+# struct (by pointer) as input, which would trigger generation of an unsafe
+# JS→C `ObjectTo*` helper (lifetime UB on the embedded `const char*` fields).
+# The facade frees these results piece-by-piece instead (`fdl_doc_free` on
+# `output_fdl`, `fdl_free` on the string fields), so dropping the binding has
+# zero runtime impact. Kept in sync with `wasm_gen._SKIP_FUNCTIONS`.
+_SKIP_FUNCTIONS: frozenset[str] = frozenset(
+    {
+        "fdl_template_result_free",
+    }
+)
+
+# Structs that only ever cross the boundary C→JS (function returns or out-params).
+# We skip emitting their `ObjectTo*` helpers entirely; `*ToObject` is always
+# emitted. Kept in sync with `wasm_gen._OUTPUT_ONLY_STRUCTS`.
+_OUTPUT_ONLY_STRUCTS: frozenset[str] = frozenset(
+    {
+        "fdl_parse_result_t",
+        "fdl_template_result_t",
+        "fdl_resolve_canvas_result_t",
+    }
+)
+
+
 def generate_addon(idl: IDL, output_dir: Path) -> None:
     """Generate C++ N-API addon files (binding.cc, structs.h).
 
@@ -466,29 +496,47 @@ def generate_addon(idl: IDL, output_dir: Path) -> None:
     struct_contexts = [_build_struct_helpers_context(vt) for vt in idl.value_types]
 
     # --- Function wrappers (IDL functions + synthesized custom-attr functions) ---
-    all_fns = list(idl.functions) + _generate_custom_attr_functions(idl)
+    all_fns = [fn for fn in list(idl.functions) + _generate_custom_attr_functions(idl) if fn.name not in _SKIP_FUNCTIONS]
+    for _fn in all_fns:
+        assert_js_bindable(_fn)
     fn_contexts = [_build_napi_function_context(fn, idl) for fn in all_fns]
 
     # --- Module init registrations (export using C function names) ---
     registrations = [{"c_name": ctx["name"], "wrapper_name": ctx["wrapper_name"]} for ctx in fn_contexts]
 
-    # --- Filter structs to those actually referenced ---
-    used_struct_names: set[str] = set()
+    # --- Filter structs to those actually referenced, split by direction ---
+    used_as_input: set[str] = set()
+    used_as_output: set[str] = set()
     for ctx in fn_contexts:
         for p in ctx["params"]:
             if p["kind"] in ("struct", "struct_ptr"):
-                used_struct_names.add(p["c_type"])
+                used_as_input.add(p["c_type"])
         if ctx["return_kind"] == "struct":
-            used_struct_names.add(ctx["return_type"])
+            used_as_output.add(ctx["return_type"])
         for op in ctx["out_params"]:
             if op["is_struct"]:
-                used_struct_names.add(op["base_type"])
-    # Transitive nested deps
+                used_as_output.add(op["base_type"])
+
+    def _propagate(seed: set[str]) -> set[str]:
+        out = set(seed)
+        changed = True
+        while changed:
+            changed = False
+            for sc in struct_contexts:
+                if sc["c_name"] in out:
+                    for f in sc["fields"]:
+                        if f["is_nested"] and f["c_type"] not in out:
+                            out.add(f["c_type"])
+                            changed = True
+        return out
+
+    used_as_output = _propagate(used_as_output)
+    used_as_input = _propagate(used_as_input) - _OUTPUT_ONLY_STRUCTS
+    used_struct_names = used_as_input | used_as_output
+
+    # Annotate each struct context with whether the JS→C helper should be emitted.
     for sc in struct_contexts:
-        if sc["c_name"] in used_struct_names:
-            for f in sc["fields"]:
-                if f["is_nested"]:
-                    used_struct_names.add(f["c_type"])
+        sc["emit_object_to"] = sc["c_name"] in used_as_input
 
     used_structs = [sc for sc in struct_contexts if sc["c_name"] in used_struct_names]
 
@@ -656,7 +704,7 @@ def _gen_node_free_functions(idl) -> tuple[list[dict], list[dict], list, list[di
 
     # --- Free functions (split: rounding vs utils) ---
     # Skip functions whose return types have no TS facade mapping (hand-coded in templates)
-    _NODE_SKIP_FF = {"abi_version", "compute_framing_from_intent"}
+    _NODE_SKIP_FF = {"abi_version", "spec_version", "compute_framing_from_intent"}
     eligible_ffs = [ff for ff in idl.free_functions if ff.display_name not in _NODE_SKIP_FF]
     ff_contexts = [build_node_free_function_context(ff, idl) for ff in eligible_ffs]
     ff_by_module: dict[str, list[dict]] = {}
@@ -711,7 +759,7 @@ def _gen_node_utils(env, idl, utils_ff_contexts: list[dict], output_dir: Path) -
         utils_enum_imports.update(ctx.get("needed_enum_imports", []))
         utils_enum_map_imports.update(ctx["needed_enum_maps"])
 
-    # --- utils.ts ---
+    # --- utils.ts (universal: no Node.js built-ins, safe for the browser) ---
     tmpl = env.get_template("node/utils.ts.j2")
     (output_dir / "utils.ts").write_text(
         encoding="utf-8",
@@ -722,6 +770,13 @@ def _gen_node_utils(env, idl, utils_ff_contexts: list[dict], output_dir: Path) -
             enum_map_imports=sorted(utils_enum_map_imports),
             has_version=bool(aux.version),
         ),
+    )
+
+    # --- utils-node.ts (Node.js-only file I/O; never imported by the WASM entry) ---
+    node_tmpl = env.get_template("node/utils-node.ts.j2")
+    (output_dir / "utils-node.ts").write_text(
+        encoding="utf-8",
+        data=node_tmpl.render(),
     )
 
 
@@ -813,18 +868,20 @@ def _gen_node_index(
 
     enum_names = sorted(ec["ts_class"] for ec in constants_contexts)
     error_names = [e.name for e in aux.errors] if aux.errors else []
-    # Hand-coded utils that are added in the template alongside codegen-generated ones
+    # Hand-coded utils that are added in the template alongside codegen-generated ones.
+    # readFromFile/writeToFile live in the Node-only utils-node.ts module (they use
+    # node:fs), so they are re-exported separately and NOT from the universal utils.ts.
     _HANDCODED_UTILS = {
         "readFromString",
-        "readFromFile",
         "writeToString",
-        "writeToFile",
         "abiVersion",
+        "specVersion",
         "getDimensionsFromPath",
         "getAnchorFromPath",
         "computeFramingFromIntent",
     }
-    utils_names = sorted(set(ctx["name"] for ctx in utils_ff_contexts) | _HANDCODED_UTILS)
+    utils_names = sorted({ctx["name"] for ctx in utils_ff_contexts} | _HANDCODED_UTILS)
+    node_utils_names = ["readFromFile", "writeToFile"]
 
     index_tmpl = env.get_template("node/index.ts.j2")
     (output_dir / "index.ts").write_text(
@@ -834,6 +891,7 @@ def _gen_node_index(
             enums=enum_names,
             errors=error_names,
             utils=utils_names,
+            node_utils=node_utils_names,
         ),
     )
 
@@ -859,7 +917,7 @@ def generate_facade(idl: IDL, output_dir: Path) -> None:
     _gen_node_converters(env, idl, output_dir)
     _gen_node_errors(env, idl, output_dir)
     _gen_node_version(env, idl, output_dir)
-    rounding_ff_contexts, utils_ff_contexts, eligible_ffs, ff_contexts = _gen_node_free_functions(idl)
+    rounding_ff_contexts, utils_ff_contexts, _, _ = _gen_node_free_functions(idl)
     _gen_node_rounding(env, rounding_vt_contexts, rounding_ff_contexts, output_dir)
     _gen_node_utils(env, idl, utils_ff_contexts, output_dir)
     class_contexts = _gen_node_classes(env, idl, enum_contexts, output_dir)
@@ -874,6 +932,7 @@ def generate_facade(idl: IDL, output_dir: Path) -> None:
         "version.ts",
         "rounding.ts",
         "utils.ts",
+        "utils-node.ts",
         "custom-attrs.ts",
         "index.ts",
     ] + [f"{class_to_module(ctx['name'])}.ts" for ctx in class_contexts]
@@ -952,6 +1011,15 @@ def _scan_node_builders(cls_ctx, acc, all_class_names, enum_tk_to_facade, enum_t
         for p in builder.get("params", []):
             tk = p.get("type_key", "")
             _node_import_param_type(tk, acc, enum_tk_to_facade, enum_tk_to_map)
+            # If the default is a constructor call (e.g. `new RoundStrategy()`),
+            # the class must be imported as a value, not just a type.
+            default = p.get("default", "")
+            if default and isinstance(default, str) and "new " in default:
+                for vt_cls in ("PointFloat", "DimensionsFloat", "DimensionsInt"):
+                    if vt_cls in default:
+                        acc.value_imports_map.setdefault("./types.js", set()).add(vt_cls)
+                if "RoundStrategy" in default:
+                    acc.value_imports_map.setdefault("./rounding.js", set()).add("RoundStrategy")
         for arg in builder.get("addon_args", []):
             for to_fn in converter_to_fn_map.values():
                 if to_fn in arg:

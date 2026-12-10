@@ -54,6 +54,7 @@ from .utils import (  # noqa: F401
     read_from_file,
     read_from_string,
     set_rounding,
+    spec_version,
     write_to_file,
     write_to_string,
 )

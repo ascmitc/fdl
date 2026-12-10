@@ -27,8 +27,20 @@ CLANG_FORMAT_DIRS = [
     "native/core/tests",
     "native/bindings/cpp/",
     "native/bindings/node/src/addon/",
+    "native/bindings/wasm/src/",
 ]
 CLANG_FORMAT_EXTENSIONS = (".cpp", ".cc", ".h", ".hpp")
+
+# Must match the version installed by the CI lint job (.github/workflows/main.yml).
+# CI installs the PyPI wheel rather than the OS package, because distro builds
+# differ between Ubuntu releases and produce different formatting verdicts.
+CLANG_FORMAT_VERSION = "19.1.7"
+
+# clang-tidy follows the version ubuntu-latest ships (CI installs clang-tidy-21 from apt; local:
+# `brew install llvm@21`). Only the major version is enforced; CI prints the full version. When
+# the runner image moves to a newer LLVM, bump this and the CI install step together and fix
+# any new findings.
+CLANG_TIDY_MAJOR = 21
 
 WARNING_RE = re.compile(r"^(.+?):(\d+):(\d+): (warning|error): (.+) \[(.+)\]$")
 
@@ -100,6 +112,7 @@ class RuffCheck(LintStep):
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
+            check=False,
         )
         (log_dir / "ruff-check.txt").write_text(r.stdout + r.stderr)
         return r.returncode == 0, ""
@@ -120,6 +133,7 @@ class RuffFormat(LintStep):
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
+            check=False,
         )
         (log_dir / "ruff-format.txt").write_text(r.stdout + r.stderr)
         return r.returncode == 0, ""
@@ -131,7 +145,13 @@ class ClangFormat(LintStep):
 
     def check_tools(self) -> str | None:
         if not shutil.which("clang-format"):
-            return "clang-format not found — install: brew install llvm"
+            return f"clang-format not found — install: uv tool install clang-format=={CLANG_FORMAT_VERSION}"
+        r = subprocess.run(["clang-format", "--version"], capture_output=True, text=True, check=False)
+        if CLANG_FORMAT_VERSION not in r.stdout:
+            return (
+                f"clang-format {CLANG_FORMAT_VERSION} required (CI version), found: {r.stdout.strip()} — "
+                f"install: uv tool install clang-format=={CLANG_FORMAT_VERSION}"
+            )
         return None
 
     def run(self, log_dir: Path) -> tuple[bool, str]:
@@ -143,6 +163,7 @@ class ClangFormat(LintStep):
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
+            check=False,
         )
         (log_dir / "clang-format.txt").write_text(r.stdout + r.stderr)
         return r.returncode == 0, ""
@@ -164,6 +185,7 @@ class CodegenDrift(LintStep):
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
+            check=False,
         )
         (log_dir / "codegen-drift.txt").write_text(r.stdout + r.stderr)
         return r.returncode == 0, ""
@@ -175,9 +197,16 @@ class ClangTidy(LintStep):
 
     def check_tools(self) -> str | None:
         if not shutil.which("run-clang-tidy"):
-            return "run-clang-tidy not found — install: brew install llvm"
+            return f"run-clang-tidy not found — install: brew install llvm@{CLANG_TIDY_MAJOR} (keg-only: add its bin/ to PATH)"
         if not shutil.which("cmake"):
             return "cmake not found — install: brew install cmake"
+        r = subprocess.run(["clang-tidy", "--version"], capture_output=True, text=True, check=False)
+        match = re.search(r"LLVM version (\d+)\.", r.stdout)
+        if not match or int(match.group(1)) != CLANG_TIDY_MAJOR:
+            return (
+                f"clang-tidy {CLANG_TIDY_MAJOR}.x required (CI version), found: {r.stdout.strip() or r.stderr.strip()} "
+                f"— install: brew install llvm@{CLANG_TIDY_MAJOR} (keg-only: add its bin/ to PATH)"
+            )
         return None
 
     def _ensure_compile_commands(self) -> bool:
@@ -186,9 +215,8 @@ class ClangTidy(LintStep):
         cmake_file = REPO_ROOT / "native" / "core" / "CMakeLists.txt"
 
         need_configure = not cc_json.exists()
-        if cc_json.exists() and cmake_file.exists():
-            if cmake_file.stat().st_mtime > cc_json.stat().st_mtime:
-                need_configure = True
+        if cc_json.exists() and cmake_file.exists() and cmake_file.stat().st_mtime > cc_json.stat().st_mtime:
+            need_configure = True
 
         if need_configure:
             r = subprocess.run(
@@ -204,6 +232,7 @@ class ClangTidy(LintStep):
                 cwd=REPO_ROOT,
                 capture_output=True,
                 text=True,
+                check=False,
             )
             if r.returncode != 0:
                 return False
@@ -224,6 +253,7 @@ class ClangTidy(LintStep):
             cwd=REPO_ROOT,
             capture_output=True,
             text=True,
+            check=False,
         )
         combined = r.stdout + r.stderr
         (log_dir / "clang-tidy.txt").write_text(combined)
@@ -268,6 +298,7 @@ class PrettierCheck(LintStep):
             cwd=node_dir,
             capture_output=True,
             text=True,
+            check=False,
         )
         (log_dir / "prettier-check.txt").write_text(r.stdout + r.stderr)
         return r.returncode == 0, ""
@@ -291,6 +322,7 @@ class TscCheck(LintStep):
             cwd=node_dir,
             capture_output=True,
             text=True,
+            check=False,
         )
         (log_dir / "tsc-check.txt").write_text(r.stdout + r.stderr)
         return r.returncode == 0, ""

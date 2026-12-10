@@ -71,7 +71,20 @@ Napi::Value Wrap_fdl_apply_canvas_template(const Napi::CallbackInfo& info) {
         new_fd_name_str.c_str(),
         (source_context_label_is_null ? nullptr : source_context_label_str.c_str()),
         (context_creator_is_null ? nullptr : context_creator_str.c_str()));
-    return TemplateResultToObject(env, _r);
+    auto _out = TemplateResultToObject(env, _r);
+    if (_r.context_label) {
+        fdl_free(const_cast<char*>(_r.context_label));
+    }
+    if (_r.canvas_id) {
+        fdl_free(const_cast<char*>(_r.canvas_id));
+    }
+    if (_r.framing_decision_id) {
+        fdl_free(const_cast<char*>(_r.framing_decision_id));
+    }
+    if (_r.error) {
+        fdl_free(const_cast<char*>(_r.error));
+    }
+    return _out;
 }
 
 // Calculate scale factor based on fit method.
@@ -366,7 +379,8 @@ Napi::Value Wrap_fdl_canvas_template_get_preserve_from_source_canvas(const Napi:
     return Napi::Number::New(env, static_cast<uint32_t>(_r));
 }
 
-// Get the rounding strategy.
+// Get the rounding strategy. Returns the spec-default {FDL_ROUNDING_EVEN_EVEN, FDL_ROUNDING_MODE_UP} when no "round"
+// field is present (FDL spec §7.4.12).
 Napi::Value Wrap_fdl_canvas_template_get_round(const Napi::CallbackInfo& info) {
     Napi::Env env = info.Env();
     auto* ct = static_cast<fdl_canvas_template_t*>(UnwrapHandle(info[0]));
@@ -403,6 +417,14 @@ Napi::Value Wrap_fdl_canvas_template_has_preserve_from_source_canvas(const Napi:
     Napi::Env env = info.Env();
     auto* ct = static_cast<fdl_canvas_template_t*>(UnwrapHandle(info[0]));
     auto _r = fdl_canvas_template_has_preserve_from_source_canvas(ct);
+    return Napi::Number::New(env, static_cast<double>(_r));
+}
+
+// Check whether the template has an explicit rounding strategy.
+Napi::Value Wrap_fdl_canvas_template_has_round(const Napi::CallbackInfo& info) {
+    Napi::Env env = info.Env();
+    auto* ct = static_cast<fdl_canvas_template_t*>(UnwrapHandle(info[0]));
+    auto _r = fdl_canvas_template_has_round(ct);
     return Napi::Number::New(env, static_cast<double>(_r));
 }
 
@@ -643,7 +665,11 @@ Napi::Value Wrap_fdl_context_resolve_canvas_for_dimensions(const Napi::CallbackI
     auto* canvas = static_cast<fdl_canvas_t*>(UnwrapHandle(info[2]));
     auto* framing = static_cast<fdl_framing_decision_t*>(UnwrapHandle(info[3]));
     fdl_resolve_canvas_result_t _r = fdl_context_resolve_canvas_for_dimensions(ctx, input_dims, canvas, framing);
-    return ResolveCanvasResultToObject(env, _r);
+    auto _out = ResolveCanvasResultToObject(env, _r);
+    if (_r.error) {
+        fdl_free(const_cast<char*>(_r.error));
+    }
+    return _out;
 }
 
 // Set clip_id on a context from a JSON string.
@@ -1028,7 +1054,11 @@ Napi::Value Wrap_fdl_doc_parse_json(const Napi::CallbackInfo& info) {
     std::string json_str_str = info[0].As<Napi::String>().Utf8Value();
     size_t json_len = static_cast<size_t>(info[1].As<Napi::Number>().Int64Value());
     fdl_parse_result_t _r = fdl_doc_parse_json(json_str_str.c_str(), json_len);
-    return ParseResultToObject(env, _r);
+    auto _out = ParseResultToObject(env, _r);
+    if (_r.error) {
+        fdl_free(const_cast<char*>(_r.error));
+    }
+    return _out;
 }
 
 // Set the default_framing_intent on a document.
@@ -1430,7 +1460,8 @@ Napi::Value Wrap_fdl_geometry_normalize_and_scale(const Napi::CallbackInfo& info
     return GeometryToObject(env, _r);
 }
 
-// Round all 7 fields of the geometry.
+// Round integer-typed schema fields and symmetrically absorb deltas into anchors.  Intended to run once at the end of
+// the template pipeline (post-crop).
 Napi::Value Wrap_fdl_geometry_round(const Napi::CallbackInfo& info) {
     Napi::Env env = info.Env();
     fdl_geometry_t geo = ObjectToGeometry(info[0].As<Napi::Object>());
@@ -1611,10 +1642,11 @@ Napi::Value Wrap_fdl_round_point(const Napi::CallbackInfo& info) {
     return PointF64ToObject(env, _r);
 }
 
-// Free a template result (doc + all allocated strings).
-void Wrap_fdl_template_result_free(const Napi::CallbackInfo& info) {
-    fdl_template_result_t result = ObjectToTemplateResult(info[0].As<Napi::Object>());
-    fdl_template_result_free(&result);
+// Return the FDL specification version implemented by the loaded library.
+Napi::Value Wrap_fdl_spec_version(const Napi::CallbackInfo& info) {
+    Napi::Env env = info.Env();
+    fdl_spec_version_t _r = fdl_spec_version();
+    return SpecVersionToObject(env, _r);
 }
 
 // Get a specific error message by index.
@@ -3333,6 +3365,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set(
         "fdl_canvas_template_has_preserve_from_source_canvas",
         Napi::Function::New(env, Wrap_fdl_canvas_template_has_preserve_from_source_canvas));
+    exports.Set("fdl_canvas_template_has_round", Napi::Function::New(env, Wrap_fdl_canvas_template_has_round));
     exports.Set(
         "fdl_canvas_template_set_maximum_dimensions",
         Napi::Function::New(env, Wrap_fdl_canvas_template_set_maximum_dimensions));
@@ -3498,7 +3531,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
     exports.Set("fdl_round", Napi::Function::New(env, Wrap_fdl_round));
     exports.Set("fdl_round_dimensions", Napi::Function::New(env, Wrap_fdl_round_dimensions));
     exports.Set("fdl_round_point", Napi::Function::New(env, Wrap_fdl_round_point));
-    exports.Set("fdl_template_result_free", Napi::Function::New(env, Wrap_fdl_template_result_free));
+    exports.Set("fdl_spec_version", Napi::Function::New(env, Wrap_fdl_spec_version));
     exports.Set("fdl_validation_result_error_at", Napi::Function::New(env, Wrap_fdl_validation_result_error_at));
     exports.Set("fdl_validation_result_error_count", Napi::Function::New(env, Wrap_fdl_validation_result_error_count));
     exports.Set("fdl_validation_result_free", Napi::Function::New(env, Wrap_fdl_validation_result_free));

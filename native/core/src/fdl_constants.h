@@ -15,6 +15,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "fdl/fdl_core.h"
+
 namespace fdl::constants {
 
 /** @name Alignment factors
@@ -31,7 +33,8 @@ constexpr double kCenterDivisor = 2.0;
 
 /** @name Identity / default values
  *  @{ */
-constexpr double kIdentitySqueeze = 1.0; /**< No anamorphic distortion (1:1 squeeze). */
+constexpr double kIdentitySqueeze = 1.0;     /**< No anamorphic distortion (1:1 squeeze). */
+constexpr double kIdentityDenominator = 1.0; /**< Identity denominator for ratio-based scaling (num / 1.0 = num). */
 /** @} */
 
 /** @name Banker's rounding constants
@@ -60,8 +63,8 @@ constexpr unsigned kPackKey3MidShift = 20;  /**< Mid-index shift in three-value 
 
 /** @name FDL spec version defaults
  *  @{ */
-constexpr int kDefaultVersionMajor = 2; /**< Default FDL specification version major. */
-constexpr int kDefaultVersionMinor = 0; /**< Default FDL specification version minor. */
+constexpr int kDefaultVersionMajor = FDL_SPEC_VERSION_MAJOR; /**< Default FDL specification version major. */
+constexpr int kDefaultVersionMinor = FDL_SPEC_VERSION_MINOR; /**< Default FDL specification version minor. */
 /** @} */
 
 /** @name Buffer sizes
@@ -122,9 +125,11 @@ constexpr char kCustomAttrPrefix = '_';
 /** @name First-class custom attribute name constants
  *  Well-known attribute names set by template application.
  *  @{ */
-constexpr const char* kAttrScaleFactor = "scale_factor";               /**< Template scale factor (float). */
-constexpr const char* kAttrContentTranslation = "content_translation"; /**< Template content translation (point_f64). */
-constexpr const char* kAttrScaledBoundingBox = "scaled_bounding_box";  /**< Template scaled bounding box (dims_f64). */
+constexpr const char* kAttrScaleFactor = "scale_factor"; /**< Template scale factor (float). */
+constexpr const char* kAttrContentTranslation =
+    "content_translation"; /**< Final content translation (point_f64, unrounded). */
+constexpr const char* kAttrScaledBoundingBox =
+    "scaled_bounding_box"; /**< Template scaled bounding box (dims_f64, unrounded float by design). */
 /** @} */
 
 } // namespace fdl::constants

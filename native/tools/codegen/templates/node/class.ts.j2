@@ -229,20 +229,32 @@ export class {{ cls.name }} extends {{ 'OwnedHandle' if cls.owns_handle else 'Ha
       '00000000-0000-0000-0000-000000000000', 2, 0, '_', null,
     );
     const backing = FDL._fromHandle(docH, null);
+    let handle: object | null = null;
+    try {
 {% if cls.init.depth >= 2 %}
-    const ctxH = addon.fdl_doc_add_context(docH, '_', null);
+      const ctxH = addon.fdl_doc_add_context(docH, '_', null);
 {% endif %}
 {% if cls.init.depth >= 3 %}
-    const canvasH = addon.fdl_context_add_canvas(ctxH, '_', '_', '_', 1, 1, 1.0);
+      const canvasH = addon.fdl_context_add_canvas(ctxH, '_', '_', '_', 1, 1, 1.0);
 {% endif %}
-    const handle = addon.{{ cls.init.builder_fn }}(
-      {{ cls.init.parent_handle }},
+      handle = addon.{{ cls.init.builder_fn }}(
+        {{ cls.init.parent_handle }},
 {% for arg in cls.init.addon_args %}
-      {{ arg }},
+        {{ arg }},
 {% endfor %}
-    );
-    if (!handle) throw new Error('{{ cls.init.builder_fn }} returned NULL');
+      );
+    } catch (e) {
+      backing.close();
+      throw e;
+    }
+    if (!handle) {
+      backing.close();
+      throw new Error('{{ cls.init.builder_fn }} returned NULL');
+    }
     super(handle, backing);
+    // The hidden backing document is owned by this object; close() releases it.
+    this._adoptBackingDoc(backing);
+    try {
 {% for ps in cls.init.post_setters %}
 {% if ps.kind == 'compound' %}
     if (opts.{{ ps.condition }} !== undefined && opts.{{ ps.condition }} !== null) {
@@ -266,6 +278,10 @@ export class {{ cls.name }} extends {{ 'OwnedHandle' if cls.owns_handle else 'Ha
 {% endif %}
 {% endif %}
 {% endfor %}
+    } catch (e) {
+      this.close();
+      throw e;
+    }
   }
 
 {% endif %}
@@ -320,7 +336,7 @@ export class {{ cls.name }} extends {{ 'OwnedHandle' if cls.owns_handle else 'Ha
     const json = typeof value === 'object' && '_handle' in value
       ? JSON.stringify((value as any).asDict())
       : JSON.stringify(value);
-    const err = this._addon.{{ prop.setter_fn }}(this._handle, json, json.length);
+    const err = this._addon.{{ prop.setter_fn }}(this._handle, json, new TextEncoder().encode(json).length);
     if (err) throw new Error(err as string);
   }
 
@@ -332,7 +348,7 @@ export class {{ cls.name }} extends {{ 'OwnedHandle' if cls.owns_handle else 'Ha
       return;
     }
 {% if prop.converter.startswith('enum') %}
-    this._addon.{{ prop.setter_fn }}(this._handle, {{ prop.enum_to_c }}.get(value)!);
+    this._addon.{{ prop.setter_fn }}(this._handle, {{ prop.enum_to_c }}.require(value));
 {% elif prop.converter in ('dimsI64', 'dimsF64', 'pointF64', 'rect', 'roundStrategy') %}
     this._addon.{{ prop.setter_fn }}(this._handle, {{ imports.converter_to_fn_map[prop.converter] }}(value));
 {% else %}
@@ -346,7 +362,7 @@ export class {{ cls.name }} extends {{ 'OwnedHandle' if cls.owns_handle else 'Ha
 {% if prop.converter == 'boolean' %}
     this._addon.{{ prop.setter_fn }}(this._handle, value ? 1 : 0);
 {% elif prop.converter.startswith('enum') %}
-    this._addon.{{ prop.setter_fn }}(this._handle, {{ prop.enum_to_c }}.get(value)!);
+    this._addon.{{ prop.setter_fn }}(this._handle, {{ prop.enum_to_c }}.require(value));
 {% elif prop.converter in ('dimsI64', 'dimsF64', 'pointF64', 'rect', 'roundStrategy') %}
     this._addon.{{ prop.setter_fn }}(this._handle, {{ imports.converter_to_fn_map[prop.converter] }}(value));
 {% else %}
@@ -669,7 +685,7 @@ export class {{ cls.name }} extends {{ 'OwnedHandle' if cls.owns_handle else 'Ha
     this._checkHandle();
     const json = this._addon.{{ cls.to_json_fn }}(this._handle, 0);
     if (!json) throw new Error('{{ cls.to_json_fn }} returned NULL');
-    const err = this._addon.{{ method.c_function }}(json as string, (json as string).length);
+    const err = this._addon.{{ method.c_function }}(json as string, new TextEncoder().encode(json as string).length);
     if (err) {
       throw new FDLValidationError(err as string);
     }

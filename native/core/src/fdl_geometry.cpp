@@ -9,7 +9,9 @@
  *
  * - **Gap-filling**: Propagates populated dimensions upward to fill missing layers.
  *   Protection is never auto-filled from framing (by spec).
- * - **Normalize+scale**: Applies anamorphic correction and uniform scaling.
+ * - **Normalize+scale**: Applies anamorphic correction and uniform scaling using
+ *   ratio-based arithmetic (multiply before divide) to preserve precision for
+ *   scale factors that are not exactly representable in IEEE 754.
  * - **Round**: Rounds all 7 fields (4 dimensions + 3 anchors) per strategy.
  * - **Offset**: Translates anchors for alignment, tracking theoretical positions.
  * - **Crop**: Clips dimensions to visible portion within canvas bounds,
@@ -27,16 +29,20 @@ namespace fdl::detail {
 namespace {
 
 /**
- * @brief Normalize a point for squeeze then apply uniform scale.
- * @param pt              Input point.
- * @param squeeze         Source anamorphic squeeze factor.
- * @param scale           Uniform scale factor.
- * @param target_squeeze  Target anamorphic squeeze factor.
- * @return The normalized and scaled point.
+ * @brief Normalize and scale dimensions using ratio (num/den) for precision.
  */
-fdl_point_f64_t point_normalize_and_scale(fdl_point_f64_t pt, double squeeze, double scale, double target_squeeze) {
+fdl_dimensions_f64_t dims_normalize_and_scale_ratio(
+    fdl_dimensions_f64_t dims, double input_squeeze, double num, double den, double target_squeeze) {
+    return {(dims.width * input_squeeze * num) / (den * target_squeeze), (dims.height * num) / den};
+}
+
+/**
+ * @brief Normalize and scale a point using ratio (num/den) for precision.
+ */
+fdl_point_f64_t point_normalize_and_scale_ratio(
+    fdl_point_f64_t pt, double squeeze, double num, double den, double target_squeeze) {
     fdl_point_f64_t const normalized = fdl_point_normalize(pt, squeeze);
-    return fdl_point_scale(normalized, scale, target_squeeze);
+    return {(normalized.x * num) / (den * target_squeeze), (normalized.y * num) / den};
 }
 
 /**
@@ -118,31 +124,140 @@ fdl_geometry_t geometry_fill_hierarchy_gaps(fdl_geometry_t geo, fdl_point_f64_t 
     };
 }
 
-fdl_geometry_t geometry_normalize_and_scale(
-    fdl_geometry_t geo, double source_squeeze, double scale_factor, double target_squeeze) {
+fdl_geometry_t geometry_normalize_and_scale_ratio(
+    fdl_geometry_t geo,
+    double source_squeeze,
+    double scale_numerator,
+    double scale_denominator,
+    double target_squeeze) {
 
     return {
-        fdl_dimensions_normalize_and_scale(geo.canvas_dims, source_squeeze, scale_factor, target_squeeze),
-        fdl_dimensions_normalize_and_scale(geo.effective_dims, source_squeeze, scale_factor, target_squeeze),
-        fdl_dimensions_normalize_and_scale(geo.protection_dims, source_squeeze, scale_factor, target_squeeze),
-        fdl_dimensions_normalize_and_scale(geo.framing_dims, source_squeeze, scale_factor, target_squeeze),
-        point_normalize_and_scale(geo.effective_anchor, source_squeeze, scale_factor, target_squeeze),
-        point_normalize_and_scale(geo.protection_anchor, source_squeeze, scale_factor, target_squeeze),
-        point_normalize_and_scale(geo.framing_anchor, source_squeeze, scale_factor, target_squeeze),
+        dims_normalize_and_scale_ratio(
+            geo.canvas_dims, source_squeeze, scale_numerator, scale_denominator, target_squeeze),
+        dims_normalize_and_scale_ratio(
+            geo.effective_dims, source_squeeze, scale_numerator, scale_denominator, target_squeeze),
+        dims_normalize_and_scale_ratio(
+            geo.protection_dims, source_squeeze, scale_numerator, scale_denominator, target_squeeze),
+        dims_normalize_and_scale_ratio(
+            geo.framing_dims, source_squeeze, scale_numerator, scale_denominator, target_squeeze),
+        point_normalize_and_scale_ratio(
+            geo.effective_anchor, source_squeeze, scale_numerator, scale_denominator, target_squeeze),
+        point_normalize_and_scale_ratio(
+            geo.protection_anchor, source_squeeze, scale_numerator, scale_denominator, target_squeeze),
+        point_normalize_and_scale_ratio(
+            geo.framing_anchor, source_squeeze, scale_numerator, scale_denominator, target_squeeze),
     };
 }
 
 fdl_geometry_t geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy) {
+    // Rounds integer-typed schema fields (canvas.dimensions,
+    // canvas.effective_dimensions) and clamps every layer inside the rounded
+    // canvas.  Inner dimensions (protection, framing) and all anchors remain
+    // float per the "fractional pixels" model; they are only clamped down if
+    // they would exceed the rounded canvas.
+    //
+    // Called once at the end of the template pipeline (post-crop).  Every
+    // anchor at this point already encodes the template's intent (scale,
+    // alignment, padding, crop); rounding deltas are distributed
+    // symmetrically (delta/2) so there is no directional bias.
+    //
+    // Each dimension is rounded at most once: effective by `ceil(float_eff)`
+    // in step 3, inner layers not at all.  When effective's ceil would
+    // overflow the canvas at its anchor, the ANCHOR is pulled back (step 4)
+    // rather than the dim being shrunk — a sub-pixel slide is cheaper than
+    // losing a full integer pixel.  For inner layers (float) the DIM is
+    // shrunk (step 5) to preserve the anchor position.
+    //
+    // Steps:
+    //   1. Round canvas per strategy.even / strategy.mode.
+    //   2. Absorb rounding deltas into anchors (symmetric distribution):
+    //        - all anchors shift by +canvas_delta/2 so content stays centered;
+    //        - effective anchor additionally shifts by -eff_ceil_delta/2 so
+    //          the effective rectangle stays centered on its pre-ceil float
+    //          position.
+    //   3. Integerize effective: `min(ceil(float_eff), canvas)`.  This is
+    //      the sole integer round for effective.
+    //   4. Clamp anchors.  Effective anchor clamps to [0, canvas - dim]
+    //      (preserves the integer dim from step 3).  Inner anchors clamp
+    //      to [0, canvas] so step 5 can shrink the dim at a valid anchor.
+    //   5. Shrink inner dims to fit at their anchors: protection / framing
+    //      = min(float_dim, canvas - anchor).  Float, no rounding.
+    //   6. Re-establish hierarchy: clamp protection / framing down to
+    //      effective only when they exceed it (preserves 0 = "unset").
+    fdl_dimensions_f64_t const float_canvas = geo.canvas_dims;
+    fdl_dimensions_f64_t const float_eff = geo.effective_dims;
 
-    return {
-        fdl_round_dimensions(geo.canvas_dims, strategy.even, strategy.mode),
-        fdl_round_dimensions(geo.effective_dims, strategy.even, strategy.mode),
-        fdl_round_dimensions(geo.protection_dims, strategy.even, strategy.mode),
-        fdl_round_dimensions(geo.framing_dims, strategy.even, strategy.mode),
-        fdl_round_point(geo.effective_anchor, strategy.even, strategy.mode),
-        fdl_round_point(geo.protection_anchor, strategy.even, strategy.mode),
-        fdl_round_point(geo.framing_anchor, strategy.even, strategy.mode),
+    // 1) Round canvas per strategy.
+    geo.canvas_dims = fdl_round_dimensions(float_canvas, strategy.even, strategy.mode);
+
+    // 2) Symmetric anchor absorption.
+    //    2a) Canvas delta shifts every anchor by +canvas_delta/2.
+    double const canvas_dw = geo.canvas_dims.width - float_canvas.width;
+    double const canvas_dh = geo.canvas_dims.height - float_canvas.height;
+    geo.effective_anchor.x += canvas_dw / fdl::constants::kCenterDivisor;
+    geo.effective_anchor.y += canvas_dh / fdl::constants::kCenterDivisor;
+    geo.protection_anchor.x += canvas_dw / fdl::constants::kCenterDivisor;
+    geo.protection_anchor.y += canvas_dh / fdl::constants::kCenterDivisor;
+    geo.framing_anchor.x += canvas_dw / fdl::constants::kCenterDivisor;
+    geo.framing_anchor.y += canvas_dh / fdl::constants::kCenterDivisor;
+    //    2b) Effective ceil grows the box by up to 1 px; shift its anchor by
+    //        -ceil_delta/2 so the rectangle stays centered on the original
+    //        float center.  ceil_delta ≥ 0 always, so this pulls the anchor
+    //        toward the origin.
+    double const eff_ceil_dw = std::ceil(float_eff.width) - float_eff.width;
+    double const eff_ceil_dh = std::ceil(float_eff.height) - float_eff.height;
+    geo.effective_anchor.x -= eff_ceil_dw / fdl::constants::kCenterDivisor;
+    geo.effective_anchor.y -= eff_ceil_dh / fdl::constants::kCenterDivisor;
+
+    // 3) Set effective dims.  Integerized once by ceil(float_eff); then
+    //    clamped to canvas.  If the ceil'd value would overflow
+    //    (effective_anchor + effective_dims > canvas), the anchor is pulled
+    //    back to canvas - dim in step 4 instead of the dim being reduced
+    //    (dim-shrink would lose a whole integer pixel to sub-pixel anchor
+    //    noise; effective's ceil delta is already committed to the dim).
+    geo.effective_dims.width = std::min(std::ceil(float_eff.width), geo.canvas_dims.width);
+    geo.effective_dims.height = std::min(std::ceil(float_eff.height), geo.canvas_dims.height);
+
+    // 4) Clamp anchors inside the canvas.
+    //    For effective (integer-typed): clamp anchor to [0, canvas - dim]
+    //      so the ceil'd dim stays intact; sub-pixel slide inward is cheap.
+    //    For protection / framing (float): clamp anchor to [0, canvas]
+    //      and let step 5 shrink the dim (float, no round — preserves
+    //      the spatial anchor position).
+    auto clamp_range = [](double a, double lo, double hi) {
+        if (a < lo) {
+            return lo;
+        }
+        if (a > hi) {
+            return hi;
+        }
+        return a;
     };
+    double const eff_max_ax = std::max(0.0, geo.canvas_dims.width - geo.effective_dims.width);
+    double const eff_max_ay = std::max(0.0, geo.canvas_dims.height - geo.effective_dims.height);
+    geo.effective_anchor.x = clamp_range(geo.effective_anchor.x, 0.0, eff_max_ax);
+    geo.effective_anchor.y = clamp_range(geo.effective_anchor.y, 0.0, eff_max_ay);
+    geo.protection_anchor.x = clamp_range(geo.protection_anchor.x, 0.0, geo.canvas_dims.width);
+    geo.protection_anchor.y = clamp_range(geo.protection_anchor.y, 0.0, geo.canvas_dims.height);
+    geo.framing_anchor.x = clamp_range(geo.framing_anchor.x, 0.0, geo.canvas_dims.width);
+    geo.framing_anchor.y = clamp_range(geo.framing_anchor.y, 0.0, geo.canvas_dims.height);
+
+    // 5) Shrink protection / framing dims so they fit at their anchors
+    //    inside the canvas.  Float so no rounding; preserves the anchor.
+    geo.protection_dims.width = std::min(geo.protection_dims.width, geo.canvas_dims.width - geo.protection_anchor.x);
+    geo.protection_dims.height = std::min(geo.protection_dims.height, geo.canvas_dims.height - geo.protection_anchor.y);
+    geo.framing_dims.width = std::min(geo.framing_dims.width, geo.canvas_dims.width - geo.framing_anchor.x);
+    geo.framing_dims.height = std::min(geo.framing_dims.height, geo.canvas_dims.height - geo.framing_anchor.y);
+
+    // 6) Re-establish hierarchy: protection / framing cannot exceed the
+    //    (already integer, already canvas-clamped) effective.  Only clamp
+    //    on exceedance so that 0 (unset protection) stays 0.
+    geo.protection_dims.width = std::min(geo.protection_dims.width, geo.effective_dims.width);
+    geo.protection_dims.height = std::min(geo.protection_dims.height, geo.effective_dims.height);
+    geo.framing_dims.width = std::min(geo.framing_dims.width, geo.effective_dims.width);
+    geo.framing_dims.height = std::min(geo.framing_dims.height, geo.effective_dims.height);
+
+    return geo;
 }
 
 fdl_geometry_t geometry_apply_offset(

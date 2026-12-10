@@ -25,6 +25,16 @@ typedef struct fdl_abi_version_t {
 
 fdl_abi_version_t fdl_abi_version(void);
 
+#define FDL_SPEC_VERSION_MAJOR 2
+#define FDL_SPEC_VERSION_MINOR 0
+
+typedef struct fdl_spec_version_t {
+    uint64_t major;
+    uint64_t minor;
+} fdl_spec_version_t;
+
+fdl_spec_version_t fdl_spec_version(void);
+
 typedef struct fdl_dimensions_i64_t {
     int64_t width;
     int64_t height;
@@ -386,6 +396,8 @@ int fdl_canvas_template_has_maximum_dimensions(const fdl_canvas_template_t* ct);
 fdl_dimensions_i64_t fdl_canvas_template_get_maximum_dimensions(const fdl_canvas_template_t* ct);
 
 int fdl_canvas_template_get_pad_to_maximum(const fdl_canvas_template_t* ct);
+
+int fdl_canvas_template_has_round(const fdl_canvas_template_t* ct);
 
 fdl_round_strategy_t fdl_canvas_template_get_round(const fdl_canvas_template_t* ct);
 

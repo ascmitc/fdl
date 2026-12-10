@@ -81,6 +81,29 @@ typedef struct fdl_abi_version_t {
 FDL_API fdl_abi_version_t fdl_abi_version(void);
 
 /* -----------------------------------------------------------------------
+ * FDL specification version
+ * ----------------------------------------------------------------------- */
+
+/** FDL specification version this library implements (major.minor only;
+ *  spec patch releases are editorial and do not change behavior). */
+#define FDL_SPEC_VERSION_MAJOR 2
+#define FDL_SPEC_VERSION_MINOR 0
+
+/** FDL specification version (major.minor). Fields are uint64_t for the same
+ *  ARM64 CFFI reason as fdl_abi_version_t. */
+typedef struct fdl_spec_version_t {
+    uint64_t major; /**< Spec major version. */
+    uint64_t minor; /**< Spec minor version. */
+} fdl_spec_version_t;
+
+/**
+ * Return the FDL specification version implemented by the loaded library.
+ *
+ * @return Spec version (major, minor).
+ */
+FDL_API fdl_spec_version_t fdl_spec_version(void);
+
+/* -----------------------------------------------------------------------
  * Value types (pass by value, no heap allocation)
  * ----------------------------------------------------------------------- */
 
@@ -266,6 +289,9 @@ fdl_dimensions_scale(fdl_dimensions_f64_t dims, double scale_factor, double targ
  * Normalize and scale in one step.
  *
  * Equivalent to fdl_dimensions_scale(fdl_dimensions_normalize(dims, input_squeeze), ...).
+ * When higher precision is needed (e.g., template application), use the internal
+ * ratio-based variant which keeps numerator/denominator separate to avoid
+ * IEEE 754 rounding errors in the scale factor.
  *
  * @param dims            Dimensions to transform.
  * @param input_squeeze   Source anamorphic squeeze factor.
@@ -448,6 +474,9 @@ FDL_API int fdl_point_is_zero(fdl_point_f64_t point);
 /**
  * Normalize and scale a point in one step.
  *
+ * When higher precision is needed (e.g., template application), use the internal
+ * ratio-based variant which keeps numerator/denominator separate.
+ *
  * @param point          Point to transform.
  * @param input_squeeze  Source anamorphic squeeze factor.
  * @param scale_factor   Scale multiplier.
@@ -523,6 +552,8 @@ FDL_API fdl_geometry_t fdl_geometry_fill_hierarchy_gaps(fdl_geometry_t geo, fdl_
  * Normalize and scale all 7 fields of the geometry.
  *
  * Applies anamorphic normalization and scaling to all dimension and anchor fields.
+ * Internally uses ratio-based arithmetic (denominator=1.0) to preserve precision.
+ * For template application, use the internal ratio variant directly.
  *
  * @param geo             Geometry to transform.
  * @param source_squeeze  Source anamorphic squeeze factor.
@@ -534,11 +565,37 @@ FDL_API fdl_geometry_t
 fdl_geometry_normalize_and_scale(fdl_geometry_t geo, double source_squeeze, double scale_factor, double target_squeeze);
 
 /**
- * Round all 7 fields of the geometry.
+ * Round integer-typed schema fields and symmetrically absorb deltas into
+ * anchors.  Intended to run once at the end of the template pipeline
+ * (post-crop).
  *
- * @param geo       Geometry to round.
+ * Per FDL spec 7.4.12 the rounding strategy applies to canvas.dimensions;
+ * the schema also types canvas.effective_dimensions as integer so both are
+ * rounded here.  Inner geometry (protection, framing dims and all anchors)
+ * remains float per the fractional-pixels model.
+ *
+ * The anchors at this stage already encode all template intent (scale,
+ * alignment, padding, crop); the rounding deltas are pure schema-integer
+ * artifacts and are distributed symmetrically (delta/2) so they introduce
+ * no directional bias:
+ *
+ *   - canvas delta: shift ALL anchors by +delta/2 (keep content centered
+ *     within the rounded canvas).
+ *   - effective delta: shift effective_anchor by -delta/2 (keep the
+ *     rounded effective rectangle centered on its pre-round extent).
+ *
+ * Effective is rounded once (ceil); if it would overflow the canvas at its
+ * anchor, the effective anchor is pulled back to `canvas - dim` — a
+ * sub-pixel anchor slide preserves the integer dim, whose ceil delta is
+ * already committed.  Inner layers (protection, framing) instead have
+ * their float dims shrunk to `canvas - anchor`, preserving the anchor
+ * position.  The rounded canvas is the absolute container: no layer may
+ * extend beyond it on either edge.  Hierarchy is re-established post-
+ * shrink so protection/framing do not exceed effective.
+ *
+ * @param geo       Geometry to round (typically post-crop with float fields).
  * @param strategy  Rounding strategy (even + mode).
- * @return Rounded geometry.
+ * @return Geometry with canvas/effective rounded and anchors compensated.
  */
 FDL_API fdl_geometry_t fdl_geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy);
 
@@ -1322,7 +1379,14 @@ FDL_API fdl_dimensions_i64_t fdl_canvas_template_get_maximum_dimensions(const fd
  * @return FDL_TRUE if output should be padded to maximum dimensions, FDL_FALSE otherwise. */
 FDL_API int fdl_canvas_template_get_pad_to_maximum(const fdl_canvas_template_t* ct);
 
+/** Check whether the template has an explicit rounding strategy.
+ * @param ct  Canvas template handle.
+ * @return Non-zero if a "round" field is present in the JSON. */
+FDL_API int fdl_canvas_template_has_round(const fdl_canvas_template_t* ct);
+
 /** Get the rounding strategy.
+ * Returns the spec-default {FDL_ROUNDING_EVEN_EVEN, FDL_ROUNDING_MODE_UP}
+ * when no "round" field is present (FDL spec §7.4.12).
  * @param ct  Canvas template handle.
  * @return Rounding strategy (even + mode). */
 FDL_API fdl_round_strategy_t fdl_canvas_template_get_round(const fdl_canvas_template_t* ct);
