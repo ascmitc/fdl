@@ -46,6 +46,32 @@ constexpr int64_t kNegativeSign = -1;          /**< Negative sign multiplier. */
 constexpr int64_t kEvenRoundingAdjustment = 1; /**< Step for adjusting even-rounding results (v +/- 1). */
 /** @} */
 
+/** @name Integer-noise absorption
+ *  Used by absorb_integer_noise() (fdl_rounding.h), which geometry_round() applies to the float canvas and
+ *  effective dimensions right before they are rounded.
+ *  @{ */
+/**
+ * Absolute tolerance, in pixels, within which a float dimension is treated as sitting on the integer
+ * lattice (and, for round-to-nearest, the half-integer lattice).
+ *
+ * Why it exists: scaling a dimension as (value * num) / den can land one or a few ULPs off the exact
+ * rational result (1920 -> 1920.0000000000002 or 1919.9999999999998).  A rounding step that is
+ * discontinuous at exact integers (ceil, floor) or at exact halves (round-half-even) then picks the
+ * wrong neighbour: ceil(1920.0000000000002) = 1921, i.e. one spurious pixel.
+ *
+ * Why 1e-7: it is far above double rounding noise at video dimensions (the ULP of a double near 1e5 is
+ * about 1.5e-11, and scaling-induced noise is typically only a few ULPs) and far below any fractional
+ * pixel an author would intend (a value meant to be fractional would need an implausibly large rational
+ * denominator, around 1e7, to fall this close to an integer by chance). 1e-7 sits comfortably inside the
+ * gap between those two scales, well clear of either edge.
+ *
+ * The FDL specification defines no tolerance for this; the value is an implementation choice and is
+ * deliberately NOT applied by the public fdl_round / fdl_round_dimensions / fdl_round_point, which
+ * remain plain spec rounding.
+ */
+constexpr double kIntegerNoiseTolerance = 1e-7;
+/** @} */
+
 /** @name Protection factor
  *  Protection dimensions = framing_dims * (kProtectionBase - protection_fraction).
  *  @{ */

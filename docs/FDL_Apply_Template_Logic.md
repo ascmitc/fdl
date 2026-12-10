@@ -407,8 +407,28 @@ centered on its pre-round center.
   `[0, canvas - dim]` so every layer stays inside the rounded canvas.
 - The template's `RoundStrategy` applies only to `canvas.dimensions`.
   `effective_dimensions` is always `ceil`'d (see rationale below).
+- Before either of those integer-typed fields is rounded, each is first
+  passed through `absorb_integer_noise()` (see step 0 below) so that a
+  value the scale arithmetic meant to land exactly on an integer (or
+  half-integer) does so, instead of a few ULPs of float noise flipping
+  a `ceil` / `floor` / half-even decision to the wrong neighbour.
 
 **Steps** (applied in order):
+
+0. **Absorb integer noise** on `canvas_dims` and `effective_dims` (see
+   `absorb_integer_noise()` in `fdl_rounding.h`): a value within
+   `kIntegerNoiseTolerance` (1e-7 px) of an integer is snapped onto it.
+   `canvas_dims` is *also* snapped onto the half-integer lattice, but
+   only when `strategy.mode == round` (its decision boundary is the
+   half; `up` / `down` only ever decide at a whole integer).
+   `effective_dims` is never snapped onto the half lattice in any mode,
+   because it is always integerized by `ceil`, whose only boundary is
+   the whole integer. All later steps (the round itself, the anchor
+   deltas, the ceil) use these snapped values; anchors, protection and
+   framing dims are never snapped. `fdl_geometry_round()` returns the
+   snapped canvas it used for step 1 so the caller (step 10 below) can
+   compute the content-translation shift from the same value the
+   anchors were shifted by.
 
 1. **Round `canvas_dims`** according to `strategy.even` + `strategy.mode`:
 
@@ -496,11 +516,17 @@ Assemble the final output objects from the processed geometry:
    `_scaled_bounding_box` is captured **post-scale, pre-round**.
    `_content_translation` is the **final** translation: the alignment
    shift (Phase 8) plus the canvas-rounding shift `canvas_delta/2` that
-   step 9b applied to the anchors
-   `(rounded_canvas - unrounded_canvas) / 2` per axis, so the scaled
-   content lands where the anchors in the output FDL say it does.  The
-   effective-box ceil nudge and anchor clamping in 9b are not included
-   (they re-fit the integer crop rectangle; they do not move content).
+   step 9b applied to the anchors, `(rounded_canvas - snapped_canvas) / 2`
+   per axis, where `snapped_canvas` is the *noise-absorbed* pre-round
+   canvas that step 9b's step 0 computed (not the raw, possibly noisy,
+   pre-round value) -- the same value the anchors were shifted from, so
+   the two agree exactly.  Note this means `_content_translation` is not
+   simply "the alignment shift as scaled, unrounded, pre-9b floats
+   written out unchanged": it is explicitly recomputed from the snapped
+   canvas delta, so it reflects the same integer decision the written
+   `canvas.dimensions` reflects.  The effective-box ceil nudge and anchor
+   clamping in 9b are not included (they re-fit the integer crop
+   rectangle; they do not move content).
 
 4. **New Context**: contains both the source canvas (for reference) and the
    new output canvas.

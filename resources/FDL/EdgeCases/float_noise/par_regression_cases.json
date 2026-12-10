@@ -1,0 +1,307 @@
+{
+ "description": "Template applications whose canvas/effective dimensions were wrong when the exact fit-axis comparison silently treated an overflow as a tie, or when the double path was used. Squeezes are broadcast pixel aspects stored as 16-digit decimals. 'expected' is PR #74's exact-rational result for the stored decimals; this implementation's plain double pipeline with integer-noise absorption independently reaches the same integers for all four cases (verified by test_par_regression_cases.py), so these also serve as a regression check for this implementation.",
+ "cases": [
+  {
+   "label": "par_regression_1",
+   "document": {
+    "uuid": "00000000-0000-0000-0000-000000000099",
+    "version": {
+     "major": 2,
+     "minor": 0
+    },
+    "fdl_creator": "t",
+    "framing_intents": [],
+    "contexts": [
+     {
+      "label": "T",
+      "canvases": [
+       {
+        "id": "C",
+        "label": "c",
+        "source_canvas_id": "C",
+        "dimensions": {
+         "width": 720,
+         "height": 480
+        },
+        "anamorphic_squeeze": 0.9090909090909091,
+        "framing_decisions": [
+         {
+          "id": "C-F",
+          "label": "f",
+          "framing_intent_id": "F",
+          "dimensions": {
+           "width": 684.0,
+           "height": 260.174971
+          },
+          "anchor_point": {
+           "x": 18.0,
+           "y": 109.9125145
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "canvas_templates": [
+     {
+      "id": "T",
+      "label": "t",
+      "target_dimensions": {
+       "width": 1440,
+       "height": 1080
+      },
+      "target_anamorphic_squeeze": 1.3333333333333333,
+      "fit_source": "framing_decision.dimensions",
+      "fit_method": "fill",
+      "alignment_method_horizontal": "center",
+      "alignment_method_vertical": "top",
+      "round": {
+       "even": "whole",
+       "mode": "down"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "canvas": [
+     1935,
+     1080
+    ],
+    "effective": [
+     1935,
+     1080
+    ]
+   }
+  },
+  {
+   "label": "par_regression_2",
+   "document": {
+    "uuid": "00000000-0000-0000-0000-000000000099",
+    "version": {
+     "major": 2,
+     "minor": 0
+    },
+    "fdl_creator": "t",
+    "framing_intents": [],
+    "contexts": [
+     {
+      "label": "T",
+      "canvases": [
+       {
+        "id": "C",
+        "label": "c",
+        "source_canvas_id": "C",
+        "dimensions": {
+         "width": 720,
+         "height": 480
+        },
+        "anamorphic_squeeze": 1.2121212121212122,
+        "framing_decisions": [
+         {
+          "id": "C-F",
+          "label": "f",
+          "framing_intent_id": "F",
+          "dimensions": {
+           "width": 648.0,
+           "height": 328.642069
+          },
+          "anchor_point": {
+           "x": 36.0,
+           "y": 75.6789655
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "canvas_templates": [
+     {
+      "id": "T",
+      "label": "t",
+      "target_dimensions": {
+       "width": 1440,
+       "height": 1080
+      },
+      "target_anamorphic_squeeze": 1.3333333333333333,
+      "fit_source": "framing_decision.dimensions",
+      "fit_method": "fill",
+      "alignment_method_horizontal": "center",
+      "alignment_method_vertical": "center",
+      "round": {
+       "even": "even",
+       "mode": "up"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "canvas": [
+     1936,
+     1080
+    ],
+    "effective": [
+     1936,
+     1080
+    ]
+   }
+  },
+  {
+   "label": "par_regression_3",
+   "document": {
+    "uuid": "00000000-0000-0000-0000-000000000099",
+    "version": {
+     "major": 2,
+     "minor": 0
+    },
+    "fdl_creator": "t",
+    "framing_intents": [],
+    "contexts": [
+     {
+      "label": "T",
+      "canvases": [
+       {
+        "id": "C",
+        "label": "c",
+        "source_canvas_id": "C",
+        "dimensions": {
+         "width": 720,
+         "height": 486
+        },
+        "anamorphic_squeeze": 0.9090909090909091,
+        "framing_decisions": [
+         {
+          "id": "C-F",
+          "label": "f",
+          "framing_intent_id": "F",
+          "dimensions": {
+           "width": 648.0,
+           "height": 318.427518
+          },
+          "anchor_point": {
+           "x": 36.0,
+           "y": 83.786241
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "canvas_templates": [
+     {
+      "id": "T",
+      "label": "t",
+      "target_dimensions": {
+       "width": 720,
+       "height": 576
+      },
+      "target_anamorphic_squeeze": 1.4545454545454546,
+      "fit_source": "framing_decision.dimensions",
+      "fit_method": "fill",
+      "alignment_method_horizontal": "right",
+      "alignment_method_vertical": "center",
+      "round": {
+       "even": "even",
+       "mode": "up"
+      },
+      "maximum_dimensions": {
+       "width": 720,
+       "height": 576
+      },
+      "pad_to_maximum": false
+     }
+    ]
+   },
+   "expected": {
+    "canvas": [
+     720,
+     576
+    ],
+    "effective": [
+     720,
+     576
+    ]
+   }
+  },
+  {
+   "label": "par_regression_4",
+   "document": {
+    "uuid": "00000000-0000-0000-0000-000000000099",
+    "version": {
+     "major": 2,
+     "minor": 0
+    },
+    "fdl_creator": "t",
+    "framing_intents": [],
+    "contexts": [
+     {
+      "label": "T",
+      "canvases": [
+       {
+        "id": "C",
+        "label": "c",
+        "source_canvas_id": "C",
+        "dimensions": {
+         "width": 704,
+         "height": 576
+        },
+        "anamorphic_squeeze": 1.0925925925925926,
+        "framing_decisions": [
+         {
+          "id": "C-F",
+          "label": "f",
+          "framing_intent_id": "F",
+          "dimensions": {
+           "width": 668.8,
+           "height": 394.986987
+          },
+          "anchor_point": {
+           "x": 17.6,
+           "y": 90.5065065
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "canvas_templates": [
+     {
+      "id": "T",
+      "label": "t",
+      "target_dimensions": {
+       "width": 720,
+       "height": 480
+      },
+      "target_anamorphic_squeeze": 1.2121212121212122,
+      "fit_source": "framing_decision.dimensions",
+      "fit_method": "fill",
+      "alignment_method_horizontal": "right",
+      "alignment_method_vertical": "top",
+      "round": {
+       "even": "even",
+       "mode": "down"
+      },
+      "maximum_dimensions": {
+       "width": 720,
+       "height": 480
+      },
+      "pad_to_maximum": true
+     }
+    ]
+   },
+   "expected": {
+    "canvas": [
+     720,
+     480
+    ],
+    "effective": [
+     720,
+     480
+    ]
+   }
+  }
+ ]
+}

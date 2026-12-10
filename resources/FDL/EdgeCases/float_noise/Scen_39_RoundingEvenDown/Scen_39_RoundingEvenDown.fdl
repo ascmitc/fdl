@@ -1,0 +1,27 @@
+{
+  "uuid": "7B1D0039-5C0E-4E55-9A6F-0D2A8C3E0039",
+  "version": {
+    "major": 2,
+    "minor": 0
+  },
+  "fdl_creator": "ASC FDL Tools",
+  "canvas_templates": [
+    {
+      "label": "Rounding Even Down - FX3 1.1x",
+      "id": "RD004329",
+      "target_dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "target_anamorphic_squeeze": 1.1,
+      "fit_source": "canvas.dimensions",
+      "fit_method": "fit_all",
+      "alignment_method_vertical": "center",
+      "alignment_method_horizontal": "center",
+      "round": {
+        "even": "even",
+        "mode": "down"
+      }
+    }
+  ]
+}

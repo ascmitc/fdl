@@ -155,7 +155,8 @@ std::string safe_copy(const char* s) {
  * @param content_translation   Content translation shift (stored as custom attribute).
  *                              FINAL, unrounded float translation of the scaled content: the
  *                              pre-round alignment shift plus the canvas-rounding shift
- *                              (canvas_delta/2) that fdl_geometry_round applied to the anchors.
+ *                              (canvas_delta/2) that fdl_geometry_round applied to the anchors,
+ *                              measured from the same noise-snapped pre-round canvas.
  *                              Not quantized so consumers place content with sub-pixel precision.
  * @param scaled_bounding_box   Scaled bounding box before output sizing (stored as custom attribute).
  *                              Unrounded float by design — captured post-scale, pre-round to
@@ -557,8 +558,10 @@ fdl_template_result_t apply_canvas_template(
     default:
         // fit_all/fill: calculate_scale_ratio() already picked the driving
         // axis above; read it back from its result instead of redoing the
-        // w_ratio/h_ratio comparison.
-        width_drives_scale = (scale_ratio.denominator == fit_norm.width);
+        // w_ratio/h_ratio comparison.  (Comparing the denominator with
+        // fit_norm.width is not equivalent: for a square fit source the two
+        // axes are indistinguishable that way.)
+        width_drives_scale = scale_ratio.width_drives;
         break;
     }
     // The 0-sentinel substitution above is skipped when the axis instead
@@ -635,8 +638,12 @@ fdl_template_result_t apply_canvas_template(
     // "round has no effect" semantics for canvas.  Inner effective_dims may
     // still be fractional from float cropping and gets integerized here as
     // required by the schema.
-    fdl_dimensions_f64_t const pre_round_canvas = geometry.canvas_dims;
-    geometry = fdl_geometry_round(geometry, rounding);
+    // geometry_round snaps float noise off the canvas as its first step and
+    // reports the snapped pre-round canvas it measured the delta from.  That
+    // value, not the raw canvas, is what the content_translation delta must
+    // use (single snap site; the lattice rule is not repeated here).
+    fdl_dimensions_f64_t pre_round_canvas = geometry.canvas_dims;
+    geometry = geometry_round(geometry, rounding, &pre_round_canvas);
 
     // --- Phase 9c: Finalize content_translation ---
     // fdl_geometry_round moves every anchor by +canvas_delta/2 to keep the
@@ -644,7 +651,9 @@ fdl_template_result_t apply_canvas_template(
     // the scaled content relative to the canvas origin, so it is folded into
     // the stored translation: `_content_translation` is the FINAL translation
     // that places the scaled (unrounded) content so that it agrees with the
-    // anchors written to the FDL.  Only the canvas delta is added: the
+    // anchors written to the FDL.  The delta is measured from the snapped
+    // pre-round canvas (the same one the anchors were shifted by), so the
+    // two agree exactly.  Only the canvas delta is added: the
     // effective-box ceil nudge and anchor clamping only re-fit the integer
     // crop rectangle, they do not move the content.
     content_translation.x += (geometry.canvas_dims.width - pre_round_canvas.width) / fdl::constants::kCenterDivisor;

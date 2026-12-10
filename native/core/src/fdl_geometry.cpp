@@ -20,6 +20,7 @@
 #include "fdl_geometry.h"
 
 #include "fdl_constants.h"
+#include "fdl_rounding.h"
 
 #include <algorithm>
 #include <cmath>
@@ -149,7 +150,8 @@ fdl_geometry_t geometry_normalize_and_scale_ratio(
     };
 }
 
-fdl_geometry_t geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy) {
+fdl_geometry_t geometry_round(
+    fdl_geometry_t geo, fdl_round_strategy_t strategy, fdl_dimensions_f64_t* snapped_canvas_out) {
     // Rounds integer-typed schema fields (canvas.dimensions,
     // canvas.effective_dimensions) and clamps every layer inside the rounded
     // canvas.  Inner dimensions (protection, framing) and all anchors remain
@@ -169,6 +171,14 @@ fdl_geometry_t geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy)
     // shrunk (step 5) to preserve the anchor position.
     //
     // Steps:
+    //   0. Absorb float noise: snap canvas / effective width and height that
+    //      sit within kIntegerNoiseTolerance of an integer (canvas also of a
+    //      half-integer when mode == round) so the discontinuous steps below
+    //      (ceil, floor, half-even) see the value the scale arithmetic was
+    //      meant to produce, e.g. 1920.0000000000002 -> 1920 rather than
+    //      ceil -> 1921.  Only these two integer-typed layers are snapped;
+    //      anchors and protection / framing dims are never touched.  All later
+    //      steps (deltas, ceil, clamps) use the snapped values.
     //   1. Round canvas per strategy.even / strategy.mode.
     //   2. Absorb rounding deltas into anchors (symmetric distribution):
     //        - all anchors shift by +canvas_delta/2 so content stays centered;
@@ -184,8 +194,22 @@ fdl_geometry_t geometry_round(fdl_geometry_t geo, fdl_round_strategy_t strategy)
     //      = min(float_dim, canvas - anchor).  Float, no rounding.
     //   6. Re-establish hierarchy: clamp protection / framing down to
     //      effective only when they exceed it (preserves 0 = "unset").
-    fdl_dimensions_f64_t const float_canvas = geo.canvas_dims;
-    fdl_dimensions_f64_t const float_eff = geo.effective_dims;
+    // 0) Absorb float noise on the two integer-typed layers.  The half
+    //    lattice matters only to round-to-nearest (its decision boundary is
+    //    the half); up / down boundaries are integers.  Effective is
+    //    integerized by ceil, so only the integer lattice applies to it.
+    bool const snap_half_lattice = (strategy.mode == FDL_ROUNDING_MODE_ROUND);
+    fdl_dimensions_f64_t const float_canvas = {
+        absorb_integer_noise(geo.canvas_dims.width, snap_half_lattice),
+        absorb_integer_noise(geo.canvas_dims.height, snap_half_lattice),
+    };
+    if (snapped_canvas_out != nullptr) {
+        *snapped_canvas_out = float_canvas;
+    }
+    fdl_dimensions_f64_t const float_eff = {
+        absorb_integer_noise(geo.effective_dims.width, false),
+        absorb_integer_noise(geo.effective_dims.height, false),
+    };
 
     // 1) Round canvas per strategy.
     geo.canvas_dims = fdl_round_dimensions(float_canvas, strategy.even, strategy.mode);
