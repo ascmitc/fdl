@@ -103,6 +103,12 @@ void fdl_framing_decision_adjust_protection_anchor(
         return;
     }
 
+    // Nothing to align when the framing decision has no protection (and jsoncons would throw on the missing key,
+    // which must not escape an extern "C" function).
+    if (!fd_n->contains("protection_dimensions")) {
+        return;
+    }
+
     double const canvas_w = static_cast<double>((*canvas_n)["dimensions"]["width"].as<int64_t>());
     double const canvas_h = static_cast<double>((*canvas_n)["dimensions"]["height"].as<int64_t>());
     double const prot_w = (*fd_n)["protection_dimensions"]["width"].as<double>();
@@ -196,6 +202,10 @@ void fdl_framing_decision_populate_from_intent(
         fd_n->insert_or_assign(
             "protection_anchor_point",
             fdl::detail::make_point_float(result.protection_anchor_point.x, result.protection_anchor_point.y));
+    } else {
+        // Re-populating with an intent that has no protection must not keep a previous intent's protection.
+        fd_n->erase("protection_dimensions");
+        fd_n->erase("protection_anchor_point");
     }
 }
 
