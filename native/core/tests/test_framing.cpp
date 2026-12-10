@@ -84,3 +84,51 @@ TEST_CASE("compute_framing_from_intent matches Python golden vectors", "[framing
         }
     }
 }
+
+TEST_CASE("compute_framing_from_intent applies the intent to the desqueezed image", "[framing][from_intent][squeeze]") {
+    struct Case {
+        double canvas_w;
+        double canvas_h;
+        double squeeze;
+        int64_t aspect_w;
+        int64_t aspect_h;
+        double exp_w;
+        double exp_h;
+    };
+    // Dimensions are stored pixels; the intent aspect describes the desqueezed image.
+    Case const cases[] = {
+        {2880, 2160, 2.0, 239, 100, 2581, 2160}, // pillarbox, was 2880x2410 (taller than canvas)
+        {2880, 2160, 2.0, 16, 9, 1920, 2160},    // pillarbox, was 2880x3240
+        {2000, 1000, 2.0, 2, 1, 1000, 1000},     // pillarbox, was 2000x2000
+        {1920, 1080, 1.5, 16, 9, 1280, 1080},    // pillarbox
+        {4448, 3096, 1.3, 239, 100, 4448, 2419}, // letterbox (unchanged)
+        {4096, 2160, 1.0, 239, 100, 4096, 1714}, // squeeze 1 (unchanged)
+        {1920, 1080, 0.5, 16, 9, 1920, 540},     // squeeze < 1, letterbox
+        {1920, 1080, 0.5, 1, 1, 1920, 960},      // squeeze < 1, letterbox (desqueezed canvas is 0.89:1)
+        {1920, 1080, 0.5, 3, 4, 1620, 1080},     // squeeze < 1, pillarbox
+        {2000, 1000, 0.75, 2, 1, 2000, 750},     // squeeze < 1, letterbox
+    };
+    fdl_round_strategy_t const rounding{FDL_ROUNDING_EVEN_WHOLE, FDL_ROUNDING_MODE_ROUND};
+    for (auto const& c : cases) {
+        fdl_dimensions_f64_t const canvas{c.canvas_w, c.canvas_h};
+        auto const r =
+            fdl_compute_framing_from_intent(canvas, canvas, c.squeeze, {c.aspect_w, c.aspect_h}, 0.0, rounding);
+        INFO(
+            c.canvas_w << "x" << c.canvas_h << " squeeze " << c.squeeze << " intent " << c.aspect_w << ":"
+                       << c.aspect_h);
+        REQUIRE(close_enough(r.dimensions.width, c.exp_w));
+        REQUIRE(close_enough(r.dimensions.height, c.exp_h));
+        REQUIRE(r.dimensions.width <= c.canvas_w);
+        REQUIRE(r.dimensions.height <= c.canvas_h);
+        REQUIRE(r.anchor_point.x >= 0.0);
+        REQUIRE(r.anchor_point.y >= 0.0);
+    }
+}
+
+TEST_CASE("compute_framing_from_intent returns zeros for a non-positive squeeze", "[framing][from_intent][squeeze]") {
+    fdl_round_strategy_t const rounding{FDL_ROUNDING_EVEN_WHOLE, FDL_ROUNDING_MODE_ROUND};
+    fdl_dimensions_f64_t const canvas{1920, 1080};
+    auto const r = fdl_compute_framing_from_intent(canvas, canvas, 0.0, {16, 9}, 0.0, rounding);
+    REQUIRE(r.dimensions.width == 0.0);
+    REQUIRE(r.dimensions.height == 0.0);
+}
