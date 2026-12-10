@@ -28,6 +28,7 @@ var annotated_dup =
     [ "fdl_rect_t", "structfdl__rect__t.html", "structfdl__rect__t" ],
     [ "fdl_resolve_canvas_result_t", "structfdl__resolve__canvas__result__t.html", "structfdl__resolve__canvas__result__t" ],
     [ "fdl_round_strategy_t", "structfdl__round__strategy__t.html", "structfdl__round__strategy__t" ],
+    [ "fdl_spec_version_t", "structfdl__spec__version__t.html", "structfdl__spec__version__t" ],
     [ "fdl_template_result_t", "structfdl__template__result__t.html", "structfdl__template__result__t" ],
     [ "fdl_validation_result", "structfdl__validation__result.html", "structfdl__validation__result" ]
 ];

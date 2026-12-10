@@ -490,6 +490,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#spec-versioning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Spec Versioning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#thread-safety" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1464,6 +1475,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#spec-versioning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Spec Versioning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#thread-safety" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1633,6 +1655,20 @@ returns <code>-1</code>. Remove first, then set with the new type.</p>
 <span class="c1">// v.minor -- backwards-compatible additions</span>
 <span class="c1">// v.patch -- bug fixes</span>
 </code></pre></div>
+<h2 id="spec-versioning">Spec Versioning</h2>
+<p>The FDL specification version the library implements (major.minor only) is
+available at compile time and at runtime:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// Compile time</span>
+<span class="cp">#if FDL_SPEC_VERSION_MAJOR != 2</span>
+<span class="cp">#error "Unsupported FDL spec"</span>
+<span class="cp">#endif</span>
+
+<span class="c1">// Runtime</span>
+<span class="n">fdl_spec_version_t</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fdl_spec_version</span><span class="p">();</span><span class="w">  </span><span class="c1">// s.major, s.minor</span>
+</code></pre></div>
+<p>Bindings: <code>fdl.spec_version()</code> (Python, returns <code>(major, minor)</code>),
+<code>specVersion()</code> (Node/WASM, returns <code>{ major, minor }</code>), <code>fdl::spec_version()</code> (C++).
+This is independent of the package version and the C ABI version.</p>
 <p>CI enforces ABI parity between <code>fdl_api.yaml</code> and the compiled library via
 <code>python scripts/check_abi_symbols.py</code>.</p>
 <h2 id="thread-safety">Thread Safety</h2>

@@ -105,6 +105,8 @@ $(function(){initNavTree('fdl__core_8h.html','',''); });
 Data Structures</h2></td></tr>
 <tr class="memitem:fdl_5Fabi_5Fversion_5Ft" id="r_fdl_5Fabi_5Fversion_5Ft"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structfdl__abi__version__t.html">fdl_abi_version_t</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">ABI version triple for runtime compatibility checks.  <a href="structfdl__abi__version__t.html#details">More...</a><br /></td></tr>
+<tr class="memitem:fdl_5Fspec_5Fversion_5Ft" id="r_fdl_5Fspec_5Fversion_5Ft"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structfdl__spec__version__t.html">fdl_spec_version_t</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">FDL specification version (major.minor).  <a href="structfdl__spec__version__t.html#details">More...</a><br /></td></tr>
 <tr class="memitem:fdl_5Fdimensions_5Fi64_5Ft" id="r_fdl_5Fdimensions_5Fi64_5Ft"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structfdl__dimensions__i64__t.html">fdl_dimensions_i64_t</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Canvas dimensions in integer pixels.  <a href="structfdl__dimensions__i64__t.html#details">More...</a><br /></td></tr>
 <tr class="memitem:fdl_5Fdimensions_5Ff64_5Ft" id="r_fdl_5Fdimensions_5Ff64_5Ft"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structfdl__dimensions__f64__t.html">fdl_dimensions_f64_t</a></td></tr>
@@ -171,6 +173,11 @@ Macros</h2></td></tr>
 <tr class="memitem:a7e7885ef681d796482b74a313fb79073" id="r_a7e7885ef681d796482b74a313fb79073"><td class="memItemLeft" align="right" valign="top"><a id="a7e7885ef681d796482b74a313fb79073" name="a7e7885ef681d796482b74a313fb79073"></a>
 #define&#160;</td><td class="memItemRight" valign="bottom"><b>FDL_ATTR_SCALED_BOUNDING_BOX</b>&#160;&#160;&#160;&quot;scaled_bounding_box&quot;</td></tr>
 <tr class="memdesc:a7e7885ef681d796482b74a313fb79073"><td class="mdescLeft">&#160;</td><td class="mdescRight">Custom attribute name for the template scaled bounding box (dims_f64). <br /></td></tr>
+<tr class="memitem:a4f9a030dfff546bc17e51c87d191e08e" id="r_a4f9a030dfff546bc17e51c87d191e08e"><td class="memItemLeft" align="right" valign="top"><a id="a4f9a030dfff546bc17e51c87d191e08e" name="a4f9a030dfff546bc17e51c87d191e08e"></a>
+#define&#160;</td><td class="memItemRight" valign="bottom"><b>FDL_SPEC_VERSION_MAJOR</b>&#160;&#160;&#160;2</td></tr>
+<tr class="memdesc:a4f9a030dfff546bc17e51c87d191e08e"><td class="mdescLeft">&#160;</td><td class="mdescRight">FDL specification version this library implements (major.minor only; spec patch releases are editorial and do not change behavior). <br /></td></tr>
+<tr class="memitem:a8f594e4716ca03494884780ab00e967d" id="r_a8f594e4716ca03494884780ab00e967d"><td class="memItemLeft" align="right" valign="top"><a id="a8f594e4716ca03494884780ab00e967d" name="a8f594e4716ca03494884780ab00e967d"></a>
+#define&#160;</td><td class="memItemRight" valign="bottom"><b>FDL_SPEC_VERSION_MINOR</b>&#160;&#160;&#160;0</td></tr>
 <tr class="memitem:a5b796fc9b406819ed3675e7cc0633f03" id="r_a5b796fc9b406819ed3675e7cc0633f03"><td class="memItemLeft" align="right" valign="top"><a id="a5b796fc9b406819ed3675e7cc0633f03" name="a5b796fc9b406819ed3675e7cc0633f03"></a>
 #define&#160;</td><td class="memItemRight" valign="bottom"><b>FDL_ROUNDING_MODE_UP</b>&#160;&#160;&#160;0</td></tr>
 <tr class="memdesc:a5b796fc9b406819ed3675e7cc0633f03"><td class="mdescLeft">&#160;</td><td class="mdescRight">Always round up (ceiling). <br /></td></tr>
@@ -238,6 +245,8 @@ typedef uint32_t&#160;</td><td class="memItemRight" valign="bottom"><b>fdl_custo
 <tr class="memdesc:a46d6819d5a8562b1bee93f4f8591ddbb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type identifier for custom attributes. <br /></td></tr>
 <tr class="memitem:a8b40ee63f5f9a884166d8bc9ea60f9a9" id="r_a8b40ee63f5f9a884166d8bc9ea60f9a9"><td class="memItemLeft" align="right" valign="top">typedef struct fdl_abi_version_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8b40ee63f5f9a884166d8bc9ea60f9a9">fdl_abi_version_t</a></td></tr>
 <tr class="memdesc:a8b40ee63f5f9a884166d8bc9ea60f9a9"><td class="mdescLeft">&#160;</td><td class="mdescRight">ABI version triple for runtime compatibility checks.  <br /></td></tr>
+<tr class="memitem:a8ea4a87a5e6e862a409ff8b61b36d57b" id="r_a8ea4a87a5e6e862a409ff8b61b36d57b"><td class="memItemLeft" align="right" valign="top">typedef struct fdl_spec_version_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8ea4a87a5e6e862a409ff8b61b36d57b">fdl_spec_version_t</a></td></tr>
+<tr class="memdesc:a8ea4a87a5e6e862a409ff8b61b36d57b"><td class="mdescLeft">&#160;</td><td class="mdescRight">FDL specification version (major.minor).  <br /></td></tr>
 <tr class="memitem:aaedad5b18009ccffc7b64a8ebb733eb8" id="r_aaedad5b18009ccffc7b64a8ebb733eb8"><td class="memItemLeft" align="right" valign="top"><a id="aaedad5b18009ccffc7b64a8ebb733eb8" name="aaedad5b18009ccffc7b64a8ebb733eb8"></a>
 typedef struct fdl_dimensions_i64_t&#160;</td><td class="memItemRight" valign="bottom"><b>fdl_dimensions_i64_t</b></td></tr>
 <tr class="memdesc:aaedad5b18009ccffc7b64a8ebb733eb8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Canvas dimensions in integer pixels. <br /></td></tr>
@@ -316,6 +325,8 @@ typedef struct <a class="el" href="structfdl__validation__result.html">fdl_valid
 Functions</h2></td></tr>
 <tr class="memitem:a5101c28e368b4c0411ff6db02e232fd8" id="r_a5101c28e368b4c0411ff6db02e232fd8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structfdl__abi__version__t.html">fdl_abi_version_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5101c28e368b4c0411ff6db02e232fd8">fdl_abi_version</a> (void)</td></tr>
 <tr class="memdesc:a5101c28e368b4c0411ff6db02e232fd8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the ABI version of the loaded library.  <br /></td></tr>
+<tr class="memitem:ac90fa31e7fa94ea86e52acf4dab6ab0e" id="r_ac90fa31e7fa94ea86e52acf4dab6ab0e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structfdl__spec__version__t.html">fdl_spec_version_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac90fa31e7fa94ea86e52acf4dab6ab0e">fdl_spec_version</a> (void)</td></tr>
+<tr class="memdesc:ac90fa31e7fa94ea86e52acf4dab6ab0e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return the FDL specification version implemented by the loaded library.  <br /></td></tr>
 <tr class="memitem:a3293ab510bbc17c28fb5b541544faed5" id="r_a3293ab510bbc17c28fb5b541544faed5"><td class="memItemLeft" align="right" valign="top">int64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3293ab510bbc17c28fb5b541544faed5">fdl_round</a> (double value, <a class="el" href="#a9fcfa16ca1c537b31117866cbc1bab36">fdl_rounding_even_t</a> even, <a class="el" href="#a5a9befcc9fa0a343731f5bd2bbba2d79">fdl_rounding_mode_t</a> mode)</td></tr>
 <tr class="memdesc:a3293ab510bbc17c28fb5b541544faed5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Round a single value according to FDL rounding rules.  <br /></td></tr>
 <tr class="memitem:a149542cdb75cfbdfcffd760157518d01" id="r_a149542cdb75cfbdfcffd760157518d01"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structfdl__dimensions__f64__t.html">fdl_dimensions_f64_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a149542cdb75cfbdfcffd760157518d01">fdl_round_dimensions</a> (<a class="el" href="structfdl__dimensions__f64__t.html">fdl_dimensions_f64_t</a> dims, <a class="el" href="#a9fcfa16ca1c537b31117866cbc1bab36">fdl_rounding_even_t</a> even, <a class="el" href="#a5a9befcc9fa0a343731f5bd2bbba2d79">fdl_rounding_mode_t</a> mode)</td></tr>
@@ -1063,6 +1074,23 @@ uint32_t&#160;</td><td class="memItemRight" valign="bottom"><b>fdl_file_sequence
 
 </div>
 </div>
+<a id="a8ea4a87a5e6e862a409ff8b61b36d57b" name="a8ea4a87a5e6e862a409ff8b61b36d57b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8ea4a87a5e6e862a409ff8b61b36d57b">&#9670;&#160;</a></span>fdl_spec_version_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">typedef struct fdl_spec_version_t fdl_spec_version_t</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>FDL specification version (major.minor). </p>
+<p>Fields are uint64_t for the same ARM64 CFFI reason as <a class="el" href="structfdl__abi__version__t.html" title="ABI version triple for runtime compatibility checks.">fdl_abi_version_t</a>. </p>
+
+</div>
+</div>
 <a id="a803587267e47aaccbe5a344e3769d90c" name="a803587267e47aaccbe5a344e3769d90c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a803587267e47aaccbe5a344e3769d90c">&#9670;&#160;</a></span>fdl_geometry_t</h2>
 
@@ -1127,6 +1155,26 @@ uint32_t&#160;</td><td class="memItemRight" valign="bottom"><b>fdl_file_sequence
 
 <p>Return the ABI version of the loaded library. </p>
 <dl class="section return"><dt>Returns</dt><dd>ABI version triple (major, minor, patch). </dd></dl>
+
+</div>
+</div>
+<a id="ac90fa31e7fa94ea86e52acf4dab6ab0e" name="ac90fa31e7fa94ea86e52acf4dab6ab0e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac90fa31e7fa94ea86e52acf4dab6ab0e">&#9670;&#160;</a></span>fdl_spec_version()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structfdl__spec__version__t.html">fdl_spec_version_t</a> fdl_spec_version </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Return the FDL specification version implemented by the loaded library. </p>
+<dl class="section return"><dt>Returns</dt><dd>Spec version (major, minor). </dd></dl>
 
 </div>
 </div>

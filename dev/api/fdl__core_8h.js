@@ -1,6 +1,7 @@
 var fdl__core_8h =
 [
     [ "fdl_abi_version_t", "structfdl__abi__version__t.html", "structfdl__abi__version__t" ],
+    [ "fdl_spec_version_t", "structfdl__spec__version__t.html", "structfdl__spec__version__t" ],
     [ "fdl_dimensions_i64_t", "structfdl__dimensions__i64__t.html", "structfdl__dimensions__i64__t" ],
     [ "fdl_dimensions_f64_t", "structfdl__dimensions__f64__t.html", "structfdl__dimensions__f64__t" ],
     [ "fdl_point_f64_t", "structfdl__point__f64__t.html", "structfdl__point__f64__t" ],
@@ -26,6 +27,7 @@ var fdl__core_8h =
     [ "FDL_ATTR_SCALE_FACTOR", "fdl__core_8h.html#a7f8c711280b449aeb82c694c83ae6154", null ],
     [ "FDL_ATTR_CONTENT_TRANSLATION", "fdl__core_8h.html#aabe49d27f636a09bffea522bfb4c9c59", null ],
     [ "FDL_ATTR_SCALED_BOUNDING_BOX", "fdl__core_8h.html#a7e7885ef681d796482b74a313fb79073", null ],
+    [ "FDL_SPEC_VERSION_MAJOR", "fdl__core_8h.html#a4f9a030dfff546bc17e51c87d191e08e", null ],
     [ "FDL_ROUNDING_MODE_UP", "fdl__core_8h.html#a5b796fc9b406819ed3675e7cc0633f03", null ],
     [ "FDL_ROUNDING_MODE_DOWN", "fdl__core_8h.html#a7bdd99e3d1a83c6a6703a23c11331d15", null ],
     [ "FDL_ROUNDING_MODE_ROUND", "fdl__core_8h.html#a301f1301a39cc25ec9ba78b90c9fde25", null ],
@@ -48,6 +50,7 @@ var fdl__core_8h =
     [ "FDL_CUSTOM_ATTR_DECL", "fdl__core_8h.html#aaa2bbcba8b32ce8c377fc9abebe35aa9", null ],
     [ "fdl_custom_attr_type_t", "fdl__core_8h.html#a46d6819d5a8562b1bee93f4f8591ddbb", null ],
     [ "fdl_abi_version_t", "fdl__core_8h.html#a8b40ee63f5f9a884166d8bc9ea60f9a9", null ],
+    [ "fdl_spec_version_t", "fdl__core_8h.html#a8ea4a87a5e6e862a409ff8b61b36d57b", null ],
     [ "fdl_dimensions_i64_t", "fdl__core_8h.html#aaedad5b18009ccffc7b64a8ebb733eb8", null ],
     [ "fdl_dimensions_f64_t", "fdl__core_8h.html#ab06852f6d7aa4d4fe2a1199941d4c537", null ],
     [ "fdl_point_f64_t", "fdl__core_8h.html#aa745ae338e98d17bca61fb0d7afaa6af", null ],
@@ -74,6 +77,7 @@ var fdl__core_8h =
     [ "fdl_resolve_canvas_result_t", "fdl__core_8h.html#a909d1249922c5f62d91093180feb7b57", null ],
     [ "fdl_validation_result_t", "fdl__core_8h.html#aa31e1c5cebf0175c5a6a53574a18d5a8", null ],
     [ "fdl_abi_version", "fdl__core_8h.html#a5101c28e368b4c0411ff6db02e232fd8", null ],
+    [ "fdl_spec_version", "fdl__core_8h.html#ac90fa31e7fa94ea86e52acf4dab6ab0e", null ],
     [ "fdl_round", "fdl__core_8h.html#a3293ab510bbc17c28fb5b541544faed5", null ],
     [ "fdl_round_dimensions", "fdl__core_8h.html#a149542cdb75cfbdfcffd760157518d01", null ],
     [ "fdl_round_point", "fdl__core_8h.html#a951cf8ea4afbd6f2fda1fe4154c335a4", null ],

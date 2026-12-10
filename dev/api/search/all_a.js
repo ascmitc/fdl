@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['major_0',['major',['../structfdl__abi__version__t.html#ae7ca7c221592a498d65ac41dd44e5df9',1,'fdl_abi_version_t']]],
+  ['major_0',['major',['../structfdl__abi__version__t.html#ae7ca7c221592a498d65ac41dd44e5df9',1,'fdl_abi_version_t::major'],['../structfdl__spec__version__t.html#a89213a32832e40c1f04bc499f65a2ee0',1,'fdl_spec_version_t::major']]],
   ['make_5fcanvas_1',['make_canvas',['../fdl__builder_8cpp.html#a0bb68c2e305ef898167150c1bfa6ec31',1,'fdl::detail']]],
   ['make_5fcanvas_5ftemplate_2',['make_canvas_template',['../fdl__builder_8cpp.html#ae7447d2aa3e33475ac353e37d996864d',1,'fdl::detail']]],
   ['make_5fcontext_3',['make_context',['../fdl__builder_8cpp.html#a552e0ebf834077dd8c140bea7ed4ef8e',1,'fdl::detail']]],
@@ -13,7 +13,7 @@ var searchData=
   ['make_5froot_10',['make_root',['../fdl__builder_8cpp.html#a91f37a3738bd929db7c33620797476bc',1,'fdl::detail']]],
   ['make_5fround_5fstrategy_11',['make_round_strategy',['../fdl__builder_8cpp.html#a26f2bf3fc327d2a70162f43f02cee13b',1,'fdl::detail']]],
   ['make_5fversion_12',['make_version',['../fdl__builder_8cpp.html#a8c1d5e0390b27482fb7221d058a71af8',1,'fdl::detail']]],
-  ['minor_13',['minor',['../structfdl__abi__version__t.html#ace1170bfc36553c6bcf43d04286d5c9c',1,'fdl_abi_version_t']]],
+  ['minor_13',['minor',['../structfdl__abi__version__t.html#ace1170bfc36553c6bcf43d04286d5c9c',1,'fdl_abi_version_t::minor'],['../structfdl__spec__version__t.html#a2a3fdedecde5a6a24246786d61b7b83a',1,'fdl_spec_version_t::minor']]],
   ['mode_14',['mode',['../structfdl__round__strategy__t.html#a593adfe61ef12e8a39c732a8f49ef6c7',1,'fdl_round_strategy_t']]],
   ['mtx_15',['mtx',['../structfdl__doc.html#af440333c7cf90787c099e0e360f8c761',1,'fdl_doc']]]
 ];
