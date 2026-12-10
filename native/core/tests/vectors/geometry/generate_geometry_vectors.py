@@ -272,11 +272,43 @@ def _round_scalar(value: float, even: str, mode: str) -> int:
     return fdl_round(value, even=even, mode=mode)
 
 
+# kIntegerNoiseTolerance in fdl_constants.h.
+_INTEGER_NOISE_TOLERANCE = 1e-7
+
+
+def _absorb_integer_noise(value: float, also_half_lattice: bool) -> float:
+    """Mirrors fdl::detail::absorb_integer_noise (fdl_rounding.h).
+
+    Snaps a float that sits within _INTEGER_NOISE_TOLERANCE of an integer onto that integer, and,
+    only when also_half_lattice is set, a float within the same tolerance of a half-integer onto
+    that half. Otherwise the value is returned unchanged.
+    """
+    import math
+
+    if not math.isfinite(value):
+        return value
+    nearest_int = round(value)
+    if abs(value - nearest_int) < _INTEGER_NOISE_TOLERANCE:
+        return float(nearest_int) + 0.0
+    if also_half_lattice:
+        nearest_half = math.floor(value) + 0.5
+        if abs(value - nearest_half) < _INTEGER_NOISE_TOLERANCE:
+            return nearest_half
+    return value
+
+
 def _round_like_cpp(g: Geometry, even: str, mode: str) -> Geometry:
     import math
 
-    float_canvas_w, float_canvas_h = g.canvas_dims.width, g.canvas_dims.height
-    float_eff_w, float_eff_h = g.effective_dims.width, g.effective_dims.height
+    # 0) Absorb float noise on the two integer-typed layers, as geometry_round() does, before the
+    # discontinuous steps below (ceil, half-even) see the values. The half lattice only matters to
+    # round-to-nearest canvas (its decision boundary is the half); effective is integerized by ceil,
+    # so only the integer lattice applies to it, in every mode.
+    snap_half_lattice = mode == "round"
+    float_canvas_w = _absorb_integer_noise(g.canvas_dims.width, snap_half_lattice)
+    float_canvas_h = _absorb_integer_noise(g.canvas_dims.height, snap_half_lattice)
+    float_eff_w = _absorb_integer_noise(g.effective_dims.width, False)
+    float_eff_h = _absorb_integer_noise(g.effective_dims.height, False)
 
     # 1) Round canvas per strategy.
     new_canvas = dims(
